@@ -11,6 +11,7 @@
 @inject NavigationManager NavigationManager
 @inject Karamel.Web.Services.ISignalRConnectionManager ConnectionManager
 @inject Karamel.Web.Services.ISessionApiClient SessionApiClient
+@inject Karamel.Web.Services.BackendWarmupService BackendWarmup
 @inject System.Net.Http.HttpClient Http
 
 <PageTitle>Karamel - Karaoke Session Setup</PageTitle>
@@ -113,8 +114,14 @@
                     <div class="mb-3">
                         <label class="form-label">Theme</label>
                         <div class="d-flex gap-2">
-                            <button class='btn @(_themeChoice == "light" ? "k-btn-primary" : "k-btn-outline-secondary")' @onclick="SetLightTheme" disabled="@_themeLocked">Light</button>
-                            <button class='btn @(_themeChoice == "dark" ? "k-btn-primary" : "k-btn-outline-secondary")' @onclick="SetDarkTheme" disabled="@_themeLocked">Dark</button>
+                            <button class="btn theme-choice @(_themeChoice == "light" ? "is-selected" : string.Empty)"
+                                    aria-pressed="@(_themeChoice == "light")"
+                                    @onclick="SetLightTheme"
+                                    disabled="@_themeLocked">Light</button>
+                            <button class="btn theme-choice @(_themeChoice == "dark" ? "is-selected" : string.Empty)"
+                                    aria-pressed="@(_themeChoice == "dark")"
+                                    @onclick="SetDarkTheme"
+                                    disabled="@_themeLocked">Dark</button>
                         </div>
                         <small class="form-text d-block muted-on-surface">Choose a theme now. Once the session is started this choice is locked for all participants.</small>
                     </div>
@@ -126,7 +133,11 @@
                         @if (_isStartingSession)
                         {
                             <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                            <span>Starting session...</span>
+                            <span role="status" aria-live="polite">@_startSessionStatus</span>
+                        }
+                        else if (_canRetryReadiness)
+                        {
+                            <span>Retry server connection</span>
                         }
                         else
                         {
@@ -137,6 +148,14 @@
                     {
                         <div class="alert alert-danger mt-2 mb-0" role="alert">
                             @_startSessionError
+                            @if (_canRetryLibraryUpload)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-danger ms-2"
+                                        @onclick="RetryLibraryUploadAsync"
+                                        disabled="@_isStartingSession">
+                                    Retry songbook upload
+                                </button>
+                            }
                         </div>
                     }
                 </div>
@@ -155,8 +174,14 @@
     private bool _isSelectingLibrary = false;
     private bool _librarySelected = false;
     private bool _isStartingSession = false;
+    private bool _canRetryReadiness;
+    private bool _canRetryLibraryUpload;
     private string? _libraryError;
     private string? _startSessionError;
+    private string _startSessionStatus = string.Empty;
+    private string? _pendingSessionId;
+    private string? _pendingAdminToken;
+    private SessionConfig? _pendingSessionConfig;
     private int _songCount = 0;
     private List<Song>? _selectedSongs;
 
@@ -166,7 +191,7 @@
     private int _pauseBetweenSongs = 10;
     private string _filenamePattern = "%artist - %title";
 
-    private bool CanStartSession => _librarySelected && !_isStartingSession && !_isSelectingLibrary;
+    private bool CanStartSession => _librarySelected && !_isStartingSession && !_isSelectingLibrary && !_canRetryLibraryUpload;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -346,31 +371,102 @@
             return;
 
         _isStartingSession = true;
+        _canRetryReadiness = false;
         _startSessionError = null;
+        _startSessionStatus = string.Empty;
         StateHasChanged();
 
         try
         {
+            if (!await WaitForBackendReadinessAsync())
+            {
+                _canRetryReadiness = true;
+                _startSessionError = "The backend did not wake up in time. Check your connection and try again.";
+                return;
+            }
+
             var sessionId = await GenerateTemporarySessionId();
             var config = await CreateSessionConfig(sessionId);
             
             if (!await ValidateConfiguration(config))
                 return;
 
+            _startSessionStatus = "Starting Karaoke Session…";
+            await InvokeAsync(StateHasChanged);
+            
             var (backendSessionId, adminToken, singerToken) = await CreateBackendSession(config.Theme);
-            
+            _pendingSessionId = backendSessionId;
+            _pendingAdminToken = adminToken;
+            _pendingSessionConfig = config;
             await InitializeLocalSession(backendSessionId, adminToken, singerToken, config);
-            await UploadLibraryAsync(backendSessionId, adminToken);
             
-            _themeLocked = true;
-            StateHasChanged();
+            _canRetryLibraryUpload = true;
+            _startSessionStatus = "Warming up the songbook…";
+            await InvokeAsync(StateHasChanged);
 
+            await UploadLibraryAsync(backendSessionId, adminToken);
+            _canRetryLibraryUpload = false;
+            _themeLocked = true;
             await StartAndNavigateAsync(config, adminToken);
         }
         catch (Exception ex)
         {
             HandleStartSessionError(ex);
         }
+        finally
+        {
+            _isStartingSession = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task<bool> WaitForBackendReadinessAsync()
+    {
+        var readinessTask = BackendWarmup.EnsureReadyAsync(forceCheck: true);
+        if (readinessTask.IsCompleted && await readinessTask)
+        {
+            return true;
+        }
+
+        var messages = new[]
+        {
+            "Waking Karamel’s free server…",
+            "Our free server’s stretching…"
+        };
+        var messageIndex = 0;
+        var foregroundDeadline = DateTime.UtcNow.Add(
+            Karamel.Web.Services.BackendWarmupService.MaximumWarmupDuration);
+        _startSessionStatus = messages[messageIndex];
+        await InvokeAsync(StateHasChanged);
+
+        while (DateTime.UtcNow < foregroundDeadline)
+        {
+            if (readinessTask.IsCompleted)
+            {
+                if (await readinessTask)
+                {
+                    return true;
+                }
+
+                readinessTask = BackendWarmup.EnsureReadyAsync(forceCheck: true);
+            }
+
+            var remaining = foregroundDeadline - DateTime.UtcNow;
+            var delayDuration = remaining < TimeSpan.FromSeconds(15)
+                ? remaining
+                : TimeSpan.FromSeconds(15);
+            var delayTask = Task.Delay(delayDuration);
+            if (await Task.WhenAny(readinessTask, delayTask) == readinessTask)
+            {
+                continue;
+            }
+
+            messageIndex = (messageIndex + 1) % messages.Length;
+            _startSessionStatus = messages[messageIndex];
+            await InvokeAsync(StateHasChanged);
+        }
+
+        return false;
     }
 
     private bool ValidateCanStartSession()
@@ -441,17 +537,29 @@
             Theme = theme
         };
         
-        var response = await Http.PostAsJsonAsync("/api/sessions", request);
-        
-        if (!response.IsSuccessStatusCode)
+        using var requestTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        HttpResponseMessage response;
+        try
         {
-            throw new InvalidOperationException($"Failed to create server session: {response.StatusCode}");
+            response = await Http.PostAsJsonAsync("/api/sessions", request, requestTimeout.Token);
+        }
+        catch (OperationCanceledException) when (requestTimeout.IsCancellationRequested)
+        {
+            throw new TimeoutException("Session creation timed out. No automatic retry was made; try starting again.");
         }
 
-        var json = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Console.WriteLine($"Home.StartSession: Session creation response: {json}");
-        
-        return ExtractSessionTokens(json);
+        using (response)
+        {
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException($"Failed to create server session: {response.StatusCode}");
+            }
+
+            var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Console.WriteLine($"Home.StartSession: Session creation response: {json}");
+
+            return ExtractSessionTokens(json);
+        }
     }
 
     private (string sessionId, string? adminToken, string? singerToken) ExtractSessionTokens(JsonElement json)
@@ -521,18 +629,49 @@
 
     private async Task UploadLibraryAsync(string sessionId, string? adminToken)
     {
+        if (_selectedSongs is null)
+        {
+            throw new InvalidOperationException("The selected songbook is no longer available. Select it again and restart the session.");
+        }
+
+        var uploaded = await SessionApiClient.UploadLibraryToServerAsync(
+            Guid.Parse(sessionId), _selectedSongs, adminToken);
+        if (!uploaded)
+        {
+            throw new InvalidOperationException("The songbook could not be uploaded. Check your connection and retry the upload.");
+        }
+    }
+
+    private async Task RetryLibraryUploadAsync()
+    {
+        if (_pendingSessionId is null || _pendingSessionConfig is null || !_canRetryLibraryUpload)
+        {
+            return;
+        }
+
+        _isStartingSession = true;
+        _startSessionError = null;
+        _startSessionStatus = "Warming up the songbook…";
+        await InvokeAsync(StateHasChanged);
+
+        var libraryUploaded = false;
         try
         {
-            if (_selectedSongs != null)
-            {
-                var uploaded = await SessionApiClient.UploadLibraryToServerAsync(
-                    Guid.Parse(sessionId), _selectedSongs, adminToken);
-                Console.WriteLine($"Library upload to server result: {uploaded}");
-            }
+            await UploadLibraryAsync(_pendingSessionId, _pendingAdminToken);
+            libraryUploaded = true;
+            _canRetryLibraryUpload = false;
+            _themeLocked = true;
+            await StartAndNavigateAsync(_pendingSessionConfig, _pendingAdminToken);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Home.StartSession: library upload failed: {ex.Message}");
+            HandleStartSessionError(ex);
+            _canRetryLibraryUpload = !libraryUploaded;
+        }
+        finally
+        {
+            _isStartingSession = false;
+            await InvokeAsync(StateHasChanged);
         }
     }
 
@@ -547,7 +686,6 @@
     private void HandleStartSessionError(Exception ex)
     {
         _startSessionError = $"Failed to start session: {ex.Message}";
-        _isStartingSession = false;
         StateHasChanged();
     }
 

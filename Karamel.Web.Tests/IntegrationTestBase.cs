@@ -2,11 +2,12 @@ using Bunit;
 using Fluxor;
 using Karamel.Web.Services;
 using Karamel.Web.Store.Session;
-using Karamel.Web.Tests.TestHelpers;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.JSInterop;
 using Moq;
+using System.Net;
 
 namespace Karamel.Web.Tests;
 
@@ -57,6 +58,9 @@ public abstract class IntegrationTestBase : BunitContext
         // 2. Add mock JS runtime
         var mockJSRuntime = new MockJSRuntime();
         Services.AddSingleton<IJSRuntime>(mockJSRuntime);
+        Services.AddSingleton(new BackendWarmupService(
+            new HttpClient(new HealthyBackendHandler()) { BaseAddress = new Uri("http://localhost") },
+            NullLogger<BackendWarmupService>.Instance));
 
         // 3. Add service mocks BEFORE Fluxor (CRITICAL - Fluxor scans for effects)
         var mockConnectionManager = new Mock<ISignalRConnectionManager>();
@@ -151,6 +155,16 @@ public abstract class IntegrationTestBase : BunitContext
         public ValueTask DisposeAsync()
         {
             return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class HealthyBackendHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
         }
     }
 }

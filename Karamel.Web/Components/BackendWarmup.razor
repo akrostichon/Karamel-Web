@@ -1,0 +1,14 @@
+@inject Karamel.Web.Services.BackendWarmupService WarmupService
+
+@* Warm-up starts on page load; this component intentionally has no visible UI. *@
+@code {
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _ = WarmupService.WarmupInBackgroundAsync();
+        }
+
+        return Task.CompletedTask;
+    }
+}

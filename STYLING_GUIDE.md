@@ -155,6 +155,7 @@ Example format:
 
 ## 9. Accessibility & Usability
 - WCAG 2.1 AA contrast recommended (even without strict requirement).  
+- **Mandatory theme contrast:** Text and controls on status, alert, and banner surfaces must use semantic theme tokens rather than fixed foreground colors. Verify normal text has at least 4.5:1 contrast and large text at least 3:1 in both light and dark themes, including when a theme is explicitly selected.
 - Focus outline = 2 px in Highlight Glow color.  
 - Touch targets ≥ 48 × 48 px.  
 - Keyboard navigation (Tab / Enter) supported.  

@@ -25,11 +25,14 @@
   --color-text-dark: #F5E1C0; /* Primary text (dark) */
   --color-text-secondary: #6B4B2B; /* Secondary text (light) */
   --color-text-secondary-dark: #D6BFA5; /* Secondary text (dark) */
+  --color-theme-choice-text: #2F1D16;
+  --color-theme-choice-border: #816145;
   --color-highlight: #FFD25F; /* Light highlight (Highlight Glow from style guide) */
   --color-highlight-dark: #FFC254; /* Dark highlight (Highlight Glow from style guide) */
   --color-checkbox-checked: var(--gradient-light-from); 
   --color-checkbox-checked-dark: var(--gradient-dark-from);
   --color-success: #63B767;
+  --color-on-success: #102214;
   --color-error: #C76C6C;
 
   /* Typography */
@@ -87,6 +90,8 @@
     --color-text-border: var(--color-text);
     --color-text-rgb: 245,225,192;
     --color-text-secondary: #D6BFA5;
+    --color-theme-choice-text: #F5E1C0;
+    --color-theme-choice-border: #D6BFA5;
     --color-highlight: #FFC254;
     --color-checkbox-checked: #FFB64C;
 
@@ -123,6 +128,8 @@
   --color-text-border: var(--color-text);
   --color-text-rgb: 245,225,192;
   --color-text-secondary: #D6BFA5;
+  --color-theme-choice-text: #F5E1C0;
+  --color-theme-choice-border: #D6BFA5;
   --color-highlight: #FFC254;
   --color-checkbox-checked: #FFB64C;
 
@@ -156,6 +163,8 @@
   --color-text-border: var(--color-text);
   --color-text-rgb: 245,225,192;
   --color-text-secondary: #D6BFA5;
+  --color-theme-choice-text: #2F1D16;
+  --color-theme-choice-border: #816145;
   --color-highlight: #FFD25F;
   --color-checkbox-checked: var(--gradient-light-from);
 
@@ -212,7 +221,7 @@ body::before {
 
 .k-btn-success {
   background: var(--color-success) !important;
-  color: var(--color-text) !important;
+  color: var(--color-on-success) !important;
   border-radius: 10px;
 }
 
@@ -382,4 +391,34 @@ textarea:focus,
 .form-check-input:indeterminate {
   border-color: var(--color-checkbox-checked) !important;
   color: var(--color-checkbox-checked) !important;
+}
+
+/* Preserve readable text on success buttons after theme-wide Bootstrap overrides. */
+html[data-theme="dark"] .start-session,
+html:not([data-theme="dark"]) .start-session {
+  background: var(--color-success) !important;
+  color: var(--color-on-success) !important;
+}
+
+html[data-theme="dark"] .theme-choice,
+html:not([data-theme="dark"]) .theme-choice {
+  border: 1px solid var(--color-theme-choice-border) !important;
+  border-radius: 10px;
+  background: var(--color-surface-contrast) !important;
+  color: var(--color-theme-choice-text) !important;
+  transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+}
+
+html[data-theme="dark"] .theme-choice.is-selected,
+html:not([data-theme="dark"]) .theme-choice.is-selected {
+  border: 2px solid var(--color-accent) !important;
+  background: var(--color-surface-contrast) !important;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+  transform: translateY(1px);
+}
+
+html[data-theme="dark"] .theme-choice:focus-visible,
+html:not([data-theme="dark"]) .theme-choice:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
 }
