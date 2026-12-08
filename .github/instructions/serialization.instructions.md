@@ -1,6 +1,6 @@
 ---
 description: 'JavaScript↔C# serialization patterns and DTO conventions for Blazor WebAssembly'
-applyTo: '**/*.js, **/Contracts/*.cs'
+applyTo: '**/*.js, **/Contracts/*.cs, **/Models/Song.cs, **/Store/Playlist/PlaylistEffects.cs'
 ---
 
 # JavaScript↔C# Serialization Guidelines
@@ -189,6 +189,16 @@ public static Song ConvertJsonToSong(JsonElement s)
     };
 }
 ```
+
+## Song Contract Coverage
+
+Song metadata crosses both the library-scan path and the SignalR playlist-update path. When adding or changing a `Song` field, update each applicable layer:
+
+- Add the field to `SongDto` with an explicit `JsonPropertyName`, and map it in both `ConvertDtoToSong` and `ConvertSongToDto`.
+- Ensure `ConvertJsonToSong` can read it from the root JSON object when SignalR payloads do not include `metadataJson`.
+- Map it in both `items` and `currentSong` in `signalRBridge.js`.
+- Preserve it in both `PlaylistItemDto` construction sites in `PlaylistEffects.cs`.
+- Add or update round-trip tests for the affected data paths.
 
 ## Common Patterns
 
@@ -438,4 +448,3 @@ When adding new properties to DTOs:
 - **SongDto Definition**: [Karamel.Web/Contracts/SongDto.cs](../../Karamel.Web/Contracts/SongDto.cs)
 - **JavaScript Song Creation**: [Karamel.Web/wwwroot/js/fileAccess.js](../../Karamel.Web/wwwroot/js/fileAccess.js)
 - **DTO Converter Tests**: [Karamel.Web.Tests/SongDtoConverterTests.cs](../../Karamel.Web.Tests/SongDtoConverterTests.cs)
-- **Privacy Architecture**: [.github/copilot-instructions.md](../.github/copilot-instructions.md) - File System Access API section

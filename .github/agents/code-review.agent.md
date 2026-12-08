@@ -167,7 +167,7 @@ Apply the Karamel-Web-specific checks in [.github/skills/karamel-code-review/SKI
 
 **Project-specific checks**:
 - Cross-reference [.github/copilot-instructions.md](.github/copilot-instructions.md) for project conventions
-- Check against [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for feature requirements
+- Compare against the feature spec or issue linked to the change; treat unlinked historical plans as non-authoritative
 - Verify test coverage against [TESTING_STRATEGY.md](TESTING_STRATEGY.md)
 - Check UI changes against [STYLING_GUIDE.md](STYLING_GUIDE.md)
 - For C# code: apply [.github/instructions/csharp.instructions.md](.github/instructions/csharp.instructions.md)

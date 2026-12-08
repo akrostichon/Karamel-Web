@@ -58,7 +58,7 @@ public abstract class IntegrationTestBase : BunitContext
         // 2. Add mock JS runtime
         var mockJSRuntime = new MockJSRuntime();
         Services.AddSingleton<IJSRuntime>(mockJSRuntime);
-        Services.AddSingleton(new BackendWarmupService(
+        Services.AddSingleton<IBackendWarmupService>(new BackendWarmupService(
             new HttpClient(new HealthyBackendHandler()) { BaseAddress = new Uri("http://localhost") },
             NullLogger<BackendWarmupService>.Instance));
 

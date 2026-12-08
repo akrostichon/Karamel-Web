@@ -54,6 +54,10 @@ namespace Karamel.Web.Tests
             var singerUrl = $"https://karaoke.example.com/singer?session={sessionId}";
             singerCtx.Services.AddSingleton<NavigationManager>(new FakeNavigationManager(singerUrl));
             singerCtx.Services.AddSingleton<IJSRuntime>(new SimpleMockJSRuntime());
+            var singerWarmupService = new Mock<IBackendWarmupService>();
+            singerWarmupService.Setup(service => service.EnsureReadyAsync(It.IsAny<bool>()))
+                .ReturnsAsync(true);
+            singerCtx.Services.AddSingleton(singerWarmupService.Object);
         
         // Add service mocks BEFORE Fluxor
         var singerBridgeMock = new Mock<ISignalRPlaylistBridge>();
@@ -115,6 +119,10 @@ namespace Karamel.Web.Tests
             var nextUrl = $"https://karaoke.example.com/nextsong?session={sessionId}";
             nextCtx.Services.AddSingleton<NavigationManager>(new FakeNavigationManager(nextUrl));
             nextCtx.Services.AddSingleton<IJSRuntime>(new SimpleMockJSRuntime());
+            var nextWarmupService = new Mock<IBackendWarmupService>();
+            nextWarmupService.Setup(service => service.EnsureReadyAsync(It.IsAny<bool>()))
+                .ReturnsAsync(true);
+            nextCtx.Services.AddSingleton(nextWarmupService.Object);
         
             // Add service mocks BEFORE Fluxor
             var nextBridgeMock = new Mock<ISignalRPlaylistBridge>();

@@ -1,7 +1,13 @@
 namespace Karamel.Web.Services;
 
-public sealed class BackendWarmupService : IDisposable
+/// <summary>
+/// Coordinates a shared backend health-check loop for the current client scope.
+/// </summary>
+public sealed class BackendWarmupService : IBackendWarmupService, IDisposable
 {
+    /// <summary>
+    /// The maximum time spent polling before the backend is considered unavailable.
+    /// </summary>
     public static readonly TimeSpan MaximumWarmupDuration = TimeSpan.FromSeconds(120);
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(15);
@@ -14,12 +20,16 @@ public sealed class BackendWarmupService : IDisposable
     private bool _isReady;
     private bool _disposed;
 
+    /// <summary>
+    /// Creates a warmup service using the configured backend client and logger.
+    /// </summary>
     public BackendWarmupService(HttpClient httpClient, ILogger<BackendWarmupService> logger)
     {
         _httpClient = httpClient;
         _logger = logger;
     }
 
+    /// <inheritdoc />
     public Task<bool> EnsureReadyAsync(bool forceCheck = false)
     {
         lock (_sync)
@@ -42,6 +52,7 @@ public sealed class BackendWarmupService : IDisposable
         }
     }
 
+    /// <inheritdoc />
     public async Task WarmupInBackgroundAsync()
     {
         try
@@ -107,6 +118,9 @@ public sealed class BackendWarmupService : IDisposable
         }
     }
 
+    /// <summary>
+    /// Cancels any active health checks and releases the service's lifetime token.
+    /// </summary>
     public void Dispose()
     {
         lock (_sync)

@@ -4,6 +4,7 @@ using Karamel.Web.Models;
 using Karamel.Web.Store.Session;
 using Karamel.Web.Store.Playlist;
 using Karamel.Web.Store.Library;
+using Karamel.Web.Store.BackendWarmup;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.JSInterop;
@@ -239,6 +240,8 @@ public class NavigationFlowTests : BunitContext
         // Mock IState<LibraryState>
         var mockLibraryState = new Mock<IState<LibraryState>>();
         mockLibraryState.Setup(s => s.Value).Returns(libraryState ?? new LibraryState());
+        var mockBackendWarmupState = new Mock<IState<BackendWarmupState>>();
+        mockBackendWarmupState.Setup(s => s.Value).Returns(new BackendWarmupState());
 
         // Mock IDispatcher
         var mockDispatcher = new Mock<IDispatcher>();
@@ -260,11 +263,13 @@ public class NavigationFlowTests : BunitContext
         Services.AddSingleton(mockSessionState.Object);
         Services.AddSingleton(mockPlaylistState.Object);
         Services.AddSingleton(mockLibraryState.Object);
+        Services.AddSingleton(mockBackendWarmupState.Object);
         Services.AddSingleton(mockDispatcher.Object);
         Services.AddSingleton(mockActionSubscriber.Object);
         Services.AddSingleton<NavigationManager>(fakeNavManager);
         Services.AddSingleton(mockJSRuntime.Object);
-        Services.AddSingleton(new Karamel.Web.Services.BackendWarmupService(
+        Services.AddSingleton<Karamel.Web.Services.IBackendWarmupService>(
+            new Karamel.Web.Services.BackendWarmupService(
             new HttpClient(new HealthyBackendHandler()) { BaseAddress = new Uri("http://localhost") },
             NullLogger<Karamel.Web.Services.BackendWarmupService>.Instance));
         

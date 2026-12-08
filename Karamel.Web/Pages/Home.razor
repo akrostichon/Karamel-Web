@@ -1,6 +1,7 @@
 ﻿@page "/"
 @using Fluxor
 @using Karamel.Web.Models
+@using Karamel.Web.Store.BackendWarmup
 @using Karamel.Web.Store.Session
 @using Karamel.Web.Store.Library
 @using Microsoft.JSInterop
@@ -8,10 +9,10 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JSRuntime
 @inject IDispatcher Dispatcher
+@inject IState<BackendWarmupState> BackendWarmupState
 @inject NavigationManager NavigationManager
 @inject Karamel.Web.Services.ISignalRConnectionManager ConnectionManager
 @inject Karamel.Web.Services.ISessionApiClient SessionApiClient
-@inject Karamel.Web.Services.BackendWarmupService BackendWarmup
 @inject System.Net.Http.HttpClient Http
 
 <PageTitle>Karamel - Karaoke Session Setup</PageTitle>
@@ -422,51 +423,63 @@
 
     private async Task<bool> WaitForBackendReadinessAsync()
     {
-        var readinessTask = BackendWarmup.EnsureReadyAsync(forceCheck: true);
-        if (readinessTask.IsCompleted && await readinessTask)
+        var readinessCompletion = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnReadinessStateChanged(object? sender, EventArgs args)
         {
-            return true;
+            switch (BackendWarmupState.Value.Status)
+            {
+                case BackendReadinessStatus.Ready:
+                    readinessCompletion.TrySetResult(true);
+                    break;
+                case BackendReadinessStatus.Unavailable:
+                    readinessCompletion.TrySetResult(false);
+                    break;
+            }
         }
 
+        BackendWarmupState.StateChanged += OnReadinessStateChanged;
         var messages = new[]
         {
             "Waking Karamel’s free server…",
             "Our free server’s stretching…"
         };
         var messageIndex = 0;
-        var foregroundDeadline = DateTime.UtcNow.Add(
-            Karamel.Web.Services.BackendWarmupService.MaximumWarmupDuration);
-        _startSessionStatus = messages[messageIndex];
-        await InvokeAsync(StateHasChanged);
-
-        while (DateTime.UtcNow < foregroundDeadline)
+        var deadlineTask = Task.Delay(Karamel.Web.Services.BackendWarmupService.MaximumWarmupDuration);
+        var delayUntilNextMessage = TimeSpan.FromSeconds(15);
+        try
         {
-            if (readinessTask.IsCompleted)
-            {
-                if (await readinessTask)
-                {
-                    return true;
-                }
-
-                readinessTask = BackendWarmup.EnsureReadyAsync(forceCheck: true);
-            }
-
-            var remaining = foregroundDeadline - DateTime.UtcNow;
-            var delayDuration = remaining < TimeSpan.FromSeconds(15)
-                ? remaining
-                : TimeSpan.FromSeconds(15);
-            var delayTask = Task.Delay(delayDuration);
-            if (await Task.WhenAny(readinessTask, delayTask) == readinessTask)
-            {
-                continue;
-            }
-
-            messageIndex = (messageIndex + 1) % messages.Length;
             _startSessionStatus = messages[messageIndex];
             await InvokeAsync(StateHasChanged);
-        }
+            Dispatcher.Dispatch(new EnsureBackendReadyAction(ForceCheck: true));
 
-        return false;
+            while (true)
+            {
+                var delayTask = Task.Delay(delayUntilNextMessage);
+                var completedTask = await Task.WhenAny(
+                    readinessCompletion.Task,
+                    delayTask,
+                    deadlineTask);
+
+                if (completedTask == readinessCompletion.Task)
+                {
+                    return await readinessCompletion.Task;
+                }
+
+                if (completedTask == deadlineTask)
+                {
+                    return false;
+                }
+
+                messageIndex = (messageIndex + 1) % messages.Length;
+                _startSessionStatus = messages[messageIndex];
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        finally
+        {
+            BackendWarmupState.StateChanged -= OnReadinessStateChanged;
+        }
     }
 
     private bool ValidateCanStartSession()

@@ -9,6 +9,10 @@ applyTo: "**/Playlist*.{cs,razor,js}|**/PlaylistItem*.cs|**/PlaylistHub.cs|**/Pl
 
 The playlist uses explicit status tracking for song lifecycle management. The backend SQL database is the single source of truth, with SignalR broadcasting real-time updates to all connected clients.
 
+## Session and playlist identity
+
+Each session has exactly one playlist, and the playlist ID equals the session ID. Retrieve it with `IPlaylistRepository.GetBySessionIdAsync`; playlist mutation hub methods take a session ID rather than a separate playlist ID.
+
 ## Status Enum
 
 ```csharp
