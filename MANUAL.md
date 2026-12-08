@@ -62,9 +62,13 @@ Karamel will:
 
 > If your library is large (5 000+ songs) the scan may take 10–20 seconds.
 
-### Step 3 — Your session is live
+### Step 3 — Start your session
 
-Once scanning completes, Karamel automatically creates a unique **session** identified by a UUID in the URL. Two links appear on the Home page:
+Once scanning completes, click **Start Karaoke Session**. Karamel quietly starts waking the backend as soon as the Home page opens, so it may already be ready by the time you start. If it is still waking, the button shows short progress messages; session creation and sharing your songbook follow once the backend responds.
+
+If the backend takes longer than two minutes to respond, the Home page explains that startup timed out and lets you retry. If creating the session itself times out, Karamel reports the failure and does not automatically repeat the request. If sharing the songbook fails after the session is created, use **Retry songbook upload**; this retries the upload without creating another session.
+
+When startup completes, Karamel creates a unique **session** identified by a UUID in the URL. Two links appear on the Home page:
 
 | Link | Who uses it |
 |---|---|

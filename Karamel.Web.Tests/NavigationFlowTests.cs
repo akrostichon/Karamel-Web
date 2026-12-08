@@ -5,10 +5,12 @@ using Karamel.Web.Store.Session;
 using Karamel.Web.Store.Playlist;
 using Karamel.Web.Store.Library;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.JSInterop;
 using Microsoft.AspNetCore.Components;
 using Fluxor;
 using Moq;
+using System.Net;
 
 namespace Karamel.Web.Tests;
 
@@ -262,6 +264,9 @@ public class NavigationFlowTests : BunitContext
         Services.AddSingleton(mockActionSubscriber.Object);
         Services.AddSingleton<NavigationManager>(fakeNavManager);
         Services.AddSingleton(mockJSRuntime.Object);
+        Services.AddSingleton(new Karamel.Web.Services.BackendWarmupService(
+            new HttpClient(new HealthyBackendHandler()) { BaseAddress = new Uri("http://localhost") },
+            NullLogger<Karamel.Web.Services.BackendWarmupService>.Instance));
         
         // Register new service mocks
         var mockConnectionManager = new Mock<Services.ISignalRConnectionManager>();
@@ -290,6 +295,16 @@ public class NavigationFlowTests : BunitContext
         {
             // Update the Uri property for navigation
             Uri = uri;
+        }
+    }
+
+    private sealed class HealthyBackendHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
         }
     }
 
