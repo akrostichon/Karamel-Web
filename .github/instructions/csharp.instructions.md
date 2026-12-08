@@ -7,7 +7,7 @@ applyTo: '**/*.cs'
 
 ## C# Instructions
 - Always use the latest version C#, currently C# 14 features.
-- Write clear and concise comments for each function.
+- Use comments to explain non-obvious intent, constraints, or design decisions; avoid comments that merely restate the code.
 
 ## General Instructions
 - Make only high confidence suggestions when reviewing code changes.
@@ -29,7 +29,7 @@ applyTo: '**/*.cs'
 - Ensure that the final return statement of a method is on its own line.
 - Use pattern matching and switch expressions wherever possible.
 - Use `nameof` instead of string literals when referring to member names.
-- Ensure that XML doc comments are created for any public APIs. When applicable, include `<example>` and `<code>` documentation in the comments.
+- Document public APIs intended for reuse with XML comments. For application-internal services, document their responsibility and important behavior or lifecycle contracts when those are not self-evident. Do not require comments for every private/helper method or test method.
 
 ## Project Setup and Structure
 

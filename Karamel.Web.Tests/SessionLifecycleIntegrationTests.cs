@@ -67,6 +67,10 @@ namespace Karamel.Web.Tests
             ctx.Services.AddSingleton<NavigationManager>(
                 new FakeNavigationManagerForLifecycle($"http://localhost/playlist?session={sessionId}"));
             ctx.Services.AddSingleton<IJSRuntime>(new NoOpJSRuntime());
+            var warmupService = new Mock<IBackendWarmupService>();
+            warmupService.Setup(service => service.EnsureReadyAsync(It.IsAny<bool>()))
+                .ReturnsAsync(true);
+            ctx.Services.AddSingleton(warmupService.Object);
 
             var bridgeMock = new Mock<ISignalRPlaylistBridge>();
             ctx.Services.AddSingleton(bridgeMock.Object);

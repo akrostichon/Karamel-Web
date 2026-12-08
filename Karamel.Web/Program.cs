@@ -24,7 +24,7 @@ else
 }
 
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = baseAddress });
-builder.Services.AddScoped<BackendWarmupService>();
+builder.Services.AddScoped<IBackendWarmupService, BackendWarmupService>();
 
 // Add Fluxor state management
 builder.Services.AddFluxor(options =>

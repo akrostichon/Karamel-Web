@@ -67,7 +67,7 @@ public class BackendWarmupServiceTests : BunitContext
         var service = new BackendWarmupService(
             new HttpClient(handler.Object) { BaseAddress = new Uri("https://example.test") },
             NullLogger<BackendWarmupService>.Instance);
-        Services.AddSingleton(service);
+        Services.AddSingleton<IBackendWarmupService>(service);
 
         var cut = Render<BackendWarmup>();
         Assert.Empty(cut.Markup);
