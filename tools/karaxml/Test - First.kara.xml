@@ -1,15 +1,9 @@
 <song xmlns="https://github.com/akrostichon/KaraXML" version="0.1">
-  <voices><voice id="lead" label="Lead"/></voices>
+  <voices><voice id="a" label="A"/></voices>
   <tracks>
-    <track id="solo" voices="lead">
-      <line><syllable start="1000">One</syllable></line>
-      <line><syllable start="2000">Two</syllable></line>
-      <line><syllable start="3000">Three</syllable></line>
-      <line><syllable start="4000">Four</syllable></line>
-      <line><syllable start="5000">Five</syllable></line>
-      <line><syllable start="6000">Six</syllable></line>
-      <line><syllable start="7000">Seven</syllable></line>
-      <line><syllable start="8000" end="9000">Eight</syllable></line>
+    <track id="solo" voices="a">
+      <line><syllable start="1000" end="1500">One </syllable><syllable start="1500" end="2000">two </syllable><syllable start="2000" end="2500">three </syllable><syllable start="2500" end="3000">four</syllable></line>
+      <line><syllable start="7000" end="7500">Back </syllable><syllable start="7500" end="8000">on </syllable><syllable start="8000" end="8500">the </syllable><syllable start="8500" end="9000">beat</syllable></line>
     </track>
   </tracks>
 </song>

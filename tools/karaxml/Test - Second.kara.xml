@@ -2,15 +2,15 @@
   <voices><voice id="a" label="A"/><voice id="b" label="B"/></voices>
   <tracks>
     <track id="upper" voices="a">
-      <line><syllable start="1000">Start </syllable><syllable start="2000">up </syllable><syllable start="3000">high</syllable></line>
-      <line><syllable start="4000">Sing </syllable><syllable start="5000" end="6000">along</syllable></line>
+      <line><syllable start="1000" end="1500">Start </syllable><syllable start="1500" end="2000">up </syllable><syllable start="2000" end="2500">high </syllable><syllable start="2500" end="3000">now</syllable></line>
+      <line><syllable start="4000" end="4500">Sing </syllable><syllable start="4500" end="5000">it </syllable><syllable start="5000" end="5500">out </syllable><syllable start="5500" end="6000">loud</syllable></line>
       <line><syllable start="8000" end="9000">Home</syllable></line>
     </track>
     <track id="lower" voices="b">
-      <line><syllable start="4000">Down </syllable><syllable start="5000" end="6000">low</syllable></line>
+      <line><syllable start="4000" end="4500">Down </syllable><syllable start="4500" end="5000">by </syllable><syllable start="5000" end="5500">the </syllable><syllable start="5500" end="6000">sea</syllable></line>
     </track>
-    <track id="shared" voices="a b">
-      <line><word><syllable start="6000">To</syllable><syllable start="6500">ge</syllable><syllable start="7000" end="8000">ther</syllable></word></line>
+    <track id="both" voices="a b">
+      <line><syllable start="6000" end="6500">We </syllable><syllable start="6500" end="7000">sing </syllable><syllable start="7000" end="7500">as </syllable><syllable start="7500" end="8000">one</syllable></line>
     </track>
   </tracks>
 </song>

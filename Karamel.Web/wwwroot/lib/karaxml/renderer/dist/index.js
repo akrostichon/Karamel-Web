@@ -40,38 +40,26 @@ export function createRenderer(host, song, durationMs, clock, options = {}) {
     const stage = document.createElement('div');
     stage.style.cssText = 'height:100%;position:relative';
     host.append(stage);
-    const groups = used.map((v) => [v]);
-    if (song.tracks.some((t) => t.voices.length === 2))
-        groups.push(used);
-    const lanes = groups.map((group, index) => {
-        const shared = group.length === 2;
+    const lanes = used.map((voice, index) => {
         const panel = document.createElement('div');
-        panel.dataset.lane = group.map((v) => v.id).join(' ');
+        panel.dataset.lane = voice.id;
         panel.style.cssText =
             'position:absolute;inset-inline:0;display:grid;grid-template-rows:auto minmax(0,1fr)';
-        // Keep solo text stationary when a shared cue enters the preview.
-        panel.style.height = shared ? '30%' : groups.length === 3 ? '35%' : '50%';
-        if (index === 1)
-            panel.style.bottom = '0';
-        else
-            panel.style.top = shared ? '35%' : '0';
+        panel.style.height = '50%';
+        panel.style.top = index === 0 ? '0' : '50%';
         const title = document.createElement('div');
-        title.textContent = group.map((v) => v.label).join(' + ');
+        title.textContent = voice.label;
         title.style.cssText = 'font:bold 1em sans-serif;text-align:center;overflow-wrap:anywhere';
-        title.style.color = ['#36d6ff', '#ff86d8', '#ffdb66'][index];
+        title.style.color = index === 0 ? '#36d6ff' : '#ff86d8';
         const body = document.createElement('div');
         panel.append(title, body);
         stage.append(panel);
-        const tracks = song.tracks.filter((t) => t.voices.length === group.length && t.voices.includes(group[0].id));
-        const lane = createLane(body, { ...song, tracks }, options, initial, first, title.style.color, shared ? null : group[0].id);
-        return { panel, shared, lane };
+        const tracks = song.tracks.filter((t) => t.voices.includes(voice.id));
+        return createLane(body, { ...song, tracks }, options, initial, first, title.style.color, voice.id);
     });
     function show(ms, frame) {
-        const together = [...frame.active, ...frame.upcoming].some((c) => c.voiceIds.length === 2);
-        for (const { panel, shared, lane } of lanes) {
-            panel.style.visibility = shared && !together ? 'hidden' : 'visible';
+        for (const lane of lanes)
             lane.update(ms, frame);
-        }
     }
     show(initial, first);
     return {
@@ -79,7 +67,7 @@ export function createRenderer(host, song, durationMs, clock, options = {}) {
             show(ms, frames(ms));
         },
         dispose() {
-            for (const { lane } of lanes)
+            for (const lane of lanes)
                 lane.dispose();
             stage.remove();
         },
@@ -93,18 +81,31 @@ function createLane(host, song, options, initial, first, accent = '#36d6ff', voi
     viewport.setAttribute('role', 'region');
     viewport.setAttribute('aria-label', 'Lyrics');
     const content = document.createElement('div');
-    content.style.cssText = 'position:relative;font-size:clamp(16px,min(5cqw,14cqh),120px);padding-block:.5em';
+    content.style.cssText =
+        'position:relative;font-size:clamp(16px,min(5cqw,14cqh),120px);padding:.5em min(2em,12cqw)';
     if (voice === undefined)
         content.style.fontSize = 'clamp(16px,min(5cqw,8cqh),120px)';
+    else
+        viewport.style.lineHeight = '1.5';
     content.style.setProperty('--accent', accent);
     const strip = document.createElement('div');
     strip.style.cssText = 'position:sticky;top:0;height:0;z-index:1;pointer-events:none';
+    const rail = document.createElement('div');
+    rail.style.cssText =
+        'width:min(13em,64cqw);margin:auto;height:clamp(5px,.25em,14px);background:#8886;border-radius:1em;overflow:hidden';
     const bar = document.createElement('div');
-    bar.style.cssText = 'height:5px;background:currentColor;transform-origin:left';
-    bar.style.backgroundColor = accent;
+    bar.style.cssText = 'height:100%;transform-origin:left;border-radius:inherit';
+    const entry = document.createElement('div');
+    entry.dataset.entry = '';
+    entry.style.cssText =
+        'position:absolute;pointer-events:none;width:.65em;height:.82em;top:0;left:0;background:linear-gradient(to right,transparent,currentColor);border-radius:.08em';
+    entry.setAttribute('aria-hidden', 'true');
+    bar.style.backgroundColor = entry.style.color = accent;
     bar.dataset.countIn = '';
-    bar.setAttribute('aria-hidden', 'true');
-    strip.append(bar);
+    strip.setAttribute('aria-hidden', 'true');
+    rail.append(bar);
+    strip.append(rail);
+    content.append(entry);
     viewport.append(strip, content);
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const contrast = matchMedia('(forced-colors: active)');
@@ -135,6 +136,7 @@ function createLane(host, song, options, initial, first, accent = '#36d6ff', voi
         }
         content.append(row);
     }
+    const anchors = new Map();
     let disposed = false;
     let sample = initial;
     let frame = first;
@@ -166,10 +168,10 @@ function createLane(host, song, options, initial, first, accent = '#36d6ff', voi
         frame = current;
         const state = {
             active: frame.active.filter((c) => nodes.has(c.path)),
-            upcoming: frame.upcoming.filter((c) => nodes.has(c.path)),
+            upcoming: frame.upcoming.filter((c) => nodes.has(c.path)).sort((a, b) => a.start - b.start),
         };
         const countdown = frame.bars.find((b) => voice === undefined || b.voiceId === voice);
-        bar.hidden = !countdown;
+        rail.hidden = bar.hidden = !countdown;
         if (countdown)
             bar.style.transform = 'scaleX(' + (motion.matches ? 1 : countdown.remaining) + ')';
         sample = ms;
@@ -202,6 +204,18 @@ function createLane(host, song, options, initial, first, accent = '#36d6ff', voi
         active = next;
         const target = active[0] ?? nodes.get(state.upcoming[0]?.path ?? '');
         const cue = state.active[0];
+        const gap = frame.gaps.find((g) => voice === undefined || g.voiceId === voice);
+        const anchor = target && anchors.get(target);
+        entry.hidden = true;
+        if (!cue && anchor && gap && options.countIn !== false && gap.end - ms <= 1500) {
+            const seconds = motion.matches ? 0 : (gap.end - ms) / 1000;
+            const travel = Math.min(seconds * 0.8, Math.max(0, anchor.room - 0.8));
+            const distance = anchor.rtl ? 0.1 + travel : -0.75 - travel;
+            const x = `calc(${anchor.x}px + ${distance}em)`;
+            const y = `calc(${anchor.y}px - ${anchor.room < 0.8 ? 1.2 : 0.41}em)`;
+            entry.style.transform = `translate(${x},${y}) scaleX(${anchor.rtl ? -1 : 1})`;
+            entry.hidden = false;
+        }
         const parts = target && positions.get(target);
         const progress = cue ? (ms - cue.start) / (cue.end - cue.start) : 0;
         const point = parts?.find((part) => progress < part.end) ?? parts?.at(-1);
@@ -217,8 +231,25 @@ function createLane(host, song, options, initial, first, accent = '#36d6ff', voi
             return;
         const inset = viewport.clientHeight / 3;
         const origin = content.getBoundingClientRect();
+        const em = parseFloat(getComputedStyle(content).fontSize);
+        rail.style.fontSize = em + 'px';
+        anchors.clear();
         for (const node of nodes.values()) {
             const rects = Array.from(node.getClientRects());
+            const first = rects[0];
+            if (first &&
+                node === node.parentElement.firstElementChild &&
+                node.parentElement.dataset.indicator !== 'none') {
+                const rtl = getComputedStyle(node).direction === 'rtl';
+                const x = (rtl ? first.right : first.left) - origin.left;
+                const room = (rtl ? origin.width - x : x) / em;
+                anchors.set(node, {
+                    x: Math.min(origin.width - em, Math.max(em, x)),
+                    y: first.top - origin.top + first.height / 2,
+                    rtl,
+                    room,
+                });
+            }
             const width = rects.reduce((sum, rect) => sum + rect.width, 0);
             let offset = 0;
             node.style.setProperty('--direction', getComputedStyle(node).direction === 'rtl' ? 'to left' : 'to right');
