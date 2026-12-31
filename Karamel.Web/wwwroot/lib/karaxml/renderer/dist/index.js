@@ -58,9 +58,6 @@ export function createRenderer(host, song, durationMs, clock, options = {}) {
         return createLane(body, { ...song, tracks }, options, initial, first, title.style.color, voice.id);
     });
     function show(ms, frame) {
-        // Suppress every countdown while either singer has a line entry.
-        if (frame.bars.length && lanes.some((lane) => lane.hasEntry(ms, frame)))
-            frame = { ...frame, bars: [] };
         for (const lane of lanes)
             lane.update(ms, frame);
     }
@@ -165,13 +162,6 @@ function createLane(host, song, options, initial, first, accent = '#36d6ff', voi
         }
         node.style.setProperty('--progress', fraction * 100 + '%');
     }
-    function hasEntry(ms, current) {
-        const gap = current.gaps.find((g) => voice === undefined || g.voiceId === voice);
-        return (gap !== undefined &&
-            gap.end - ms <= 1500 &&
-            options.countIn !== false &&
-            current.upcoming.some((c) => c.start === gap.end && anchors.has(nodes.get(c.path))));
-    }
     function update(ms, current) {
         if (disposed)
             return;
@@ -214,10 +204,11 @@ function createLane(host, song, options, initial, first, accent = '#36d6ff', voi
         active = next;
         const target = active[0] ?? nodes.get(state.upcoming[0]?.path ?? '');
         const cue = state.active[0];
+        const gap = frame.gaps.find((g) => voice === undefined || g.voiceId === voice);
         const anchor = target && anchors.get(target);
         entry.hidden = true;
-        if (!cue && anchor && hasEntry(ms, frame)) {
-            const seconds = motion.matches ? 0 : (state.upcoming[0].start - ms) / 1000;
+        if (!cue && anchor && gap && options.countIn !== false && gap.end - ms <= 1500) {
+            const seconds = motion.matches ? 0 : (gap.end - ms) / 1000;
             const travel = Math.min(seconds * 0.8, Math.max(0, anchor.room - 0.8));
             const distance = anchor.rtl ? 0.1 + travel : -0.75 - travel;
             const x = `calc(${anchor.x}px + ${distance}em)`;
@@ -286,7 +277,6 @@ function createLane(host, song, options, initial, first, accent = '#36d6ff', voi
     document.fonts.addEventListener('loadingdone', measure);
     measure();
     return {
-        hasEntry,
         update,
         dispose() {
             disposed = true;

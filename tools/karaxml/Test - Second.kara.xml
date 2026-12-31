@@ -2,15 +2,15 @@
   <voices><voice id="a" label="A"/><voice id="b" label="B"/></voices>
   <tracks>
     <track id="upper" voices="a">
-      <line><syllable start="1000" end="1500">Start </syllable><syllable start="1500" end="2000">up </syllable><syllable start="2000" end="2500">high </syllable><syllable start="2500" end="3000">now</syllable></line>
-      <line><syllable start="4000" end="4500">Sing </syllable><syllable start="4500" end="5000">it </syllable><syllable start="5000" end="5500">out </syllable><syllable start="5500" end="6000">loud</syllable></line>
+      <line><syllable start="2000" end="2375">Start </syllable><syllable start="2375" end="2750">up </syllable><syllable start="2750" end="3375">high </syllable><syllable start="3375" end="4000">now</syllable></line>
+      <line><syllable start="4000" end="4625">Sing </syllable><syllable start="4625" end="4875">it </syllable><syllable start="4875" end="5375">out </syllable><syllable start="5375" end="6000">loud</syllable></line>
       <line><syllable start="8000" end="9000">Home</syllable></line>
     </track>
     <track id="lower" voices="b">
-      <line><syllable start="4000" end="4500">Down </syllable><syllable start="4500" end="5000">by </syllable><syllable start="5000" end="5500">the </syllable><syllable start="5500" end="6000">sea</syllable></line>
+      <line><syllable start="4000" end="4375">Down </syllable><syllable start="4375" end="4750">by </syllable><syllable start="4750" end="5500">the </syllable><syllable start="5500" end="6000">sea</syllable></line>
     </track>
     <track id="both" voices="a b">
-      <line><syllable start="6000" end="6500">We </syllable><syllable start="6500" end="7000">sing </syllable><syllable start="7000" end="7500">as </syllable><syllable start="7500" end="8000">one</syllable></line>
+      <line><syllable start="6000" end="6375">We </syllable><syllable start="6375" end="7000">sing </syllable><syllable start="7000" end="7375">as </syllable><syllable start="7375" end="8000">one</syllable></line>
     </track>
   </tracks>
 </song>
