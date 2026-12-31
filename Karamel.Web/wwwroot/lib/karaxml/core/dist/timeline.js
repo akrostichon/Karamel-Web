@@ -60,5 +60,18 @@ export function createTimeline(song, durationMs) {
         }
         return { active: [...active], upcoming: [...upcoming], gaps };
     }
-    return { stateAt };
+    function countInsAt(ms, options = {}) {
+        if (options === false)
+            return [];
+        const { minimumMs = 3000, leadMs = 3000 } = options;
+        if (!Number.isFinite(minimumMs) || minimumMs < 0 || !Number.isFinite(leadMs) || leadMs <= 0)
+            throw new RangeError('Invalid count-in window');
+        return stateAt(ms).gaps.flatMap(({ voiceId, start, end }) => {
+            const from = Math.max(start, end - leadMs);
+            if (end === durationMs || end - start < minimumMs || ms < from)
+                return [];
+            return [{ voiceId, remaining: (end - ms) / (end - from) }];
+        });
+    }
+    return { stateAt, countInsAt };
 }

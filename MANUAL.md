@@ -31,7 +31,7 @@ Karamel uses the [File System Access API](https://developer.mozilla.org/en-US/do
 | Format | Requirements |
 |---|---|
 | **CDG + MP3 (bare)** | A `.cdg` file and a `.mp3` file with identical names in the same folder. |
-| **KaraXML + MP3** | Pair `Artist - Title.kara.xml` with `Artist - Title.mp3` in one folder. Use exact stems and lowercase extensions. The pilot supports solo 0.1 songs and uses white text on black. |
+| **KaraXML + MP3** | Pair `Artist - Title.kara.xml` with `Artist - Title.mp3` in one folder. Use exact stems and lowercase extensions. The 0.1 player supports solo and duet lyrics, timed fills, shared lines and automatic count-ins. |
 | **CDG + MP3 (zipped)** | A `.zip` file containing exactly one `.cdg` and one `.mp3` pair. |
 | **Video — `.mp4`** | A standard MPEG-4 video file. Artist and title are parsed from the filename. Maximum file size: 500 MB. |
 | **Video — `.m4v`** | An iTunes-compatible MPEG-4 video file. Same scanning and size rules as `.mp4`. |

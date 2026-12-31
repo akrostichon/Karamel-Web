@@ -1,15 +1,16 @@
 <song xmlns="https://github.com/akrostichon/KaraXML" version="0.1">
-  <voices><voice id="lead" label="Lead"/></voices>
+  <voices><voice id="a" label="A"/><voice id="b" label="B"/></voices>
   <tracks>
-    <track id="solo" voices="lead">
-      <line><syllable start="1000">Start</syllable></line>
-      <line><syllable start="2000">Two</syllable></line>
-      <line><syllable start="3000">Three</syllable></line>
-      <line><syllable start="4000">Four</syllable></line>
-      <line><syllable start="5000">Five</syllable></line>
-      <line><syllable start="6000">Six</syllable></line>
-      <line><syllable start="7000">Seven</syllable></line>
-      <line><syllable start="8000" end="9000">Eight</syllable></line>
+    <track id="upper" voices="a">
+      <line><syllable start="1000">Start </syllable><syllable start="2000">up </syllable><syllable start="3000">high</syllable></line>
+      <line><syllable start="4000">Sing </syllable><syllable start="5000" end="6000">along</syllable></line>
+      <line><syllable start="8000" end="9000">Home</syllable></line>
+    </track>
+    <track id="lower" voices="b">
+      <line><syllable start="4000">Down </syllable><syllable start="5000" end="6000">low</syllable></line>
+    </track>
+    <track id="shared" voices="a b">
+      <line><word><syllable start="6000">To</syllable><syllable start="6500">ge</syllable><syllable start="7000" end="8000">ther</syllable></word></line>
     </track>
   </tracks>
 </song>
