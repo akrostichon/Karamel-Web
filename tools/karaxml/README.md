@@ -2,6 +2,9 @@
 
 [Download the 20-second Chromium preview](https://raw.githubusercontent.com/akrostichon/Karamel-Web/feature/karaxml-player/tools/karaxml/KaraXML-Preview.mp4).
 Play the MP4 at normal speed. First begins at 0 s, Second at 10 s.
+At 5 s the countdown should occupy one full row directly between the two
+solo lines. At 11.5 s it should occupy one row directly above Down by the sea
+in the lower lane. Fail if lyrics jump at handoff or the rail covers text.
 Check the handoffs at 5.5 and 12.5 s. From 11 to 12 s expect an upper
 marker and a lower countdown simultaneously. Fail if either is missing or
 a marker and countdown appear together in the same lane. Expect a bright click for A and a low click for B when a word starts

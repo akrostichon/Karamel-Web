@@ -29,7 +29,7 @@ export function createRenderer(host, song, durationMs, clock, options = {}) {
     });
     const first = frames(initial);
     if (used.length < 2) {
-        const lane = createLane(host, song, options, initial, first);
+        const lane = createLane(host, song, options, timeline, initial, first);
         return {
             renderAt(ms = clock()) {
                 lane.update(ms, frames(ms));
@@ -55,7 +55,7 @@ export function createRenderer(host, song, durationMs, clock, options = {}) {
         panel.append(title, body);
         stage.append(panel);
         const tracks = song.tracks.filter((t) => t.voices.includes(voice.id));
-        return createLane(body, { ...song, tracks }, options, initial, first, title.style.color, voice.id);
+        return createLane(body, { ...song, tracks }, options, timeline, initial, first, title.style.color, voice.id);
     });
     function show(ms, frame) {
         for (const lane of lanes)
@@ -73,7 +73,7 @@ export function createRenderer(host, song, durationMs, clock, options = {}) {
         },
     };
 }
-function createLane(host, song, options, initial, first, accent = '#36d6ff', voice) {
+function createLane(host, song, options, timeline, initial, first, accent = '#36d6ff', voice) {
     const viewport = document.createElement('div');
     viewport.style.cssText =
         'height:100%;overflow:auto;position:relative;overflow-wrap:anywhere;white-space:pre-wrap;line-height:2;container-type:size;scroll-behavior:auto;overflow-anchor:none';
@@ -88,8 +88,7 @@ function createLane(host, song, options, initial, first, accent = '#36d6ff', voi
     else
         viewport.style.lineHeight = '1.5';
     content.style.setProperty('--accent', accent);
-    const strip = document.createElement('div');
-    strip.style.cssText = 'position:sticky;top:0;height:0;z-index:1;pointer-events:none';
+    const slots = new Map();
     const rail = document.createElement('div');
     rail.style.cssText =
         'width:min(13em,64cqw);margin:auto;height:clamp(5px,.25em,14px);background:#8886;border-radius:1em;overflow:hidden';
@@ -102,11 +101,10 @@ function createLane(host, song, options, initial, first, accent = '#36d6ff', voi
     entry.setAttribute('aria-hidden', 'true');
     bar.style.backgroundColor = entry.style.color = accent;
     bar.dataset.countIn = '';
-    strip.setAttribute('aria-hidden', 'true');
+    rail.setAttribute('aria-hidden', 'true');
     rail.append(bar);
-    strip.append(rail);
-    content.append(entry);
-    viewport.append(strip, content);
+    content.append(entry, rail);
+    viewport.append(content);
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const contrast = matchMedia('(forced-colors: active)');
     const styles = new Map(song.styles.map((style) => [style.id, style]));
@@ -133,6 +131,17 @@ function createLane(host, song, options, initial, first, accent = '#36d6ff', voi
             if (style.marker !== 'none')
                 ordered.push({ start: span.start, node });
             row.append(node);
+        }
+        // Reserve the line before measuring. The rail can disappear without shifting lyrics.
+        if (options.countIn !== false &&
+            line.spans.some((span) => timeline
+                .countInsAt(span.start - 1, options.countIn)
+                .some((b) => voice === undefined || b.voiceId === voice))) {
+            const slot = document.createElement('div');
+            slot.style.cssText = 'height:1lh;display:flex;align-items:center;pointer-events:none';
+            slot.setAttribute('aria-hidden', 'true');
+            slots.set(row, slot);
+            content.append(slot);
         }
         content.append(row);
     }
@@ -203,6 +212,11 @@ function createLane(host, song, options, initial, first, accent = '#36d6ff', voi
         }
         active = next;
         const target = active[0] ?? nodes.get(state.upcoming[0]?.path ?? '');
+        if (countdown && target) {
+            const slot = slots.get(target.parentElement);
+            if (slot && rail.parentElement !== slot)
+                slot.append(rail);
+        }
         const cue = state.active[0];
         const gap = frame.gaps.find((g) => voice === undefined || g.voiceId === voice);
         const anchor = target && anchors.get(target);
@@ -230,6 +244,7 @@ function createLane(host, song, options, initial, first, accent = '#36d6ff', voi
     function measure() {
         if (disposed)
             return;
+        const lineHeight = parseFloat(getComputedStyle(content).lineHeight);
         const inset = viewport.clientHeight / 3;
         const origin = content.getBoundingClientRect();
         const em = parseFloat(getComputedStyle(content).fontSize);
@@ -251,12 +266,18 @@ function createLane(host, song, options, initial, first, accent = '#36d6ff', voi
                     room,
                 });
             }
+            const reserved = slots.has(node.parentElement);
             const width = rects.reduce((sum, rect) => sum + rect.width, 0);
             let offset = 0;
             node.style.setProperty('--direction', getComputedStyle(node).direction === 'rtl' ? 'to left' : 'to right');
             positions.set(node, rects.map((rect) => {
                 offset += rect.width;
-                return { end: width ? offset / width : 1, top: Math.max(0, rect.top - origin.top - inset) };
+                return {
+                    end: width ? offset / width : 1,
+                    top: Math.max(0, rect.top -
+                        origin.top -
+                        (reserved ? Math.max(inset, lineHeight + (lineHeight - rect.height) / 2) : inset)),
+                };
             }));
         }
         lastTop = undefined;
