@@ -1,5 +1,10 @@
 # KaraXML perception check
 
+[Download the 20-second Chromium preview](https://raw.githubusercontent.com/akrostichon/Karamel-Web/feature/karaxml-player/tools/karaxml/KaraXML-Preview.mp4).
+Play the MP4 at normal speed. First begins at 0 s, Second at 10 s.
+Check the handoffs at 5.5 and 12.5 s. Fail if a bar and an entry marker
+appear together. The preview uses the same original fixtures and click track.
+
 Pending human acceptance. Use Windows PowerShell, Git, .NET SDK 10,
 Chrome or Edge, standard motion settings, wired audio and ports 5001 and 5245 available. From
 a fresh working directory run the following in two PowerShell windows.
@@ -33,15 +38,16 @@ dotnet run --project Karamel.Web --no-launch-profile --urls http://localhost:524
    tab. First should play after the countdown. Expect One two three four
    from seconds 1 to 3, with two words per second. During the vocal rest
    from 3 to 7, clicks continue. A compact rail drains from second 4.
-   From 5.5 a cyan marker approaches Back. At 7 both indicators disappear
+   At 5.5 the rail disappears and a cyan marker approaches Back. It vanishes at 7
    as Back on the beat starts. Each click aligns with every other word.
-4. Expect one transition to Second. At 3.5 seconds A has only the short
-   marker. B has both a pink marker and a countdown. At 4 both voices start.
+4. Expect one transition to Second. At 2.5 seconds the lower bar gives
+   way to a pink marker. At 3.5 both markers are visible without any bars.
+   At 4 both voices start.
    At 6 We sing as one fills in both lanes, with no new marker, third lane
    or position change. At 8 only A sings Home.
 5. Stop both servers with Ctrl+C. Pass only if all expectations hold.
    Report song, timestamp, browser, resolution and observed problem on failure.
 
-The CC0 [synthetic clicks](https://github.com/akrostichon/KaraXML/tree/edad4b7730aa28f7c019137c6f14c836f289d2297feac909799eee4197df3370/apps/demo)
+The CC0 [synthetic clicks](https://github.com/akrostichon/KaraXML/tree/da8b2abb9cc1344a1ddc4e954e3c234f601c287b3c736fef3f1f8ec29e41fb2c/apps/demo)
 were created for KaraXML #3. Both original XML fixtures use the same
 click track. These files stay outside wwwroot.
