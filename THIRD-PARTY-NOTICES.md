@@ -105,3 +105,15 @@ Karamel-Web is licensed under the MIT License. The included third-party librarie
 ## Contact
 
 If you have questions about licensing or need a different licensing arrangement, contact the project owner listed in the LICENSE file.
+
+## KaraXML
+
+The browser ESM subset in Karamel.Web/wwwroot/lib/karaxml comes from
+[KaraXML](https://github.com/akrostichon/KaraXML/tree/aee6797b5f236cf19a7b890a88973f73ba0bb76eb863d184f8c3174a0efc4a76)
+under MIT (see LICENSE.txt there). The local copy supports offline media
+handling without an external script service. It requires manual updates.
+To refresh, review the upstream changes and license, run npm ci and npm run
+build --workspace packages/player in KaraXML using Node 24, then copy
+the matching packages/{core,renderer,player}/dist browser modules with their
+relative layout. Exclude the Node adapter and confirm imports in Chromium.
+Record the new revision here and rerun the pilot.

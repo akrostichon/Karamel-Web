@@ -38,8 +38,7 @@ public class SongEnrichmentService : ISongEnrichmentService
             var song = songs[i];
             
             // Skip if already has file information (check based on MediaType)
-            if (IsMp3SongWithFilledFileInformation(song) ||
-                IsVideoSongWithFilledFileInformation(song))
+            if (song.IsValid())
             {
                 continue;
             }
@@ -56,7 +55,7 @@ public class SongEnrichmentService : ISongEnrichmentService
                 }
                 else
                 {
-                    Console.WriteLine($"SongEnrichmentService: Enriched MP3+CDG '{song.Artist} - {song.Title}' (ID: {song.Id}) with Mp3FileName: {libraryMatch.Mp3FileName}");
+                    Console.WriteLine($"SongEnrichmentService: Enriched audio '{song.Artist} - {song.Title}' (ID: {song.Id}) with Mp3FileName: {libraryMatch.Mp3FileName}");
                 }
 #endif
             }
@@ -65,18 +64,5 @@ public class SongEnrichmentService : ISongEnrichmentService
                 Console.WriteLine($"SongEnrichmentService: WARNING - Could not find song ID {song.Id} ('{song.Artist} - {song.Title}') in local library");
             }
         }
-    }
-
-    private bool IsMp3SongWithFilledFileInformation(Song song)
-    {
-        return song.MediaType == MediaType.Mp3Cdg &&
-               !string.IsNullOrEmpty(song.Mp3FileName) &&
-               !string.IsNullOrEmpty(song.CdgFileName);
-    }
-
-    private bool IsVideoSongWithFilledFileInformation(Song song)
-    {
-        return song.MediaType == MediaType.Video &&
-               !string.IsNullOrEmpty(song.VideoFileName);
     }
 }

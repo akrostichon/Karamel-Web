@@ -74,6 +74,8 @@
         <!-- Full-screen canvas for CDG display -->
         <canvas id="cdgCanvas" width="300" height="216" class="cdg-canvas"></canvas>
         
+        <div id="karaLyrics" class="kara-lyrics" hidden></div>
+
         <!-- Video player for MP4 playback -->
         <video id="videoPlayer" class="video-player"></video>
         
@@ -348,8 +350,15 @@
 
         try
         {
-            // Branch based on media type
-            if (song!.MediaType == MediaType.Video)
+            await playerModule!.InvokeVoidAsync("dispose");
+            if (song!.MediaType == MediaType.KaraXml)
+            {
+                await PrepareByteStoreForNewSong();
+                var started = await playerModule!.InvokeAsync<bool>("initializeKaraXmlPlayer",
+                    song.Path ?? string.Empty, song.Mp3FileName, dotNetRef);
+                if (started) StartPlayback();
+            }
+            else if (song.MediaType == MediaType.Video)
             {
                 await LoadAndPlayVideoSong(song);
             }
@@ -756,6 +765,9 @@
             }
             return $"Failed to initialize player: {msg}";
         }
+
+        if (msg.Contains("KARAXML_PAIR")) return "Missing MP3 or matching .kara.xml file. Rescan the library.";
+        if (msg.Contains("KARAXML_PLAY")) return "Cannot play this KaraXML pair. Check the lyrics, MP3 and playback permissions.";
 
         // loading errors
         if (msg.Contains("missing_cdg"))

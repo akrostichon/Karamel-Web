@@ -48,6 +48,10 @@ public static class SongConverters
                 metadataJson = JsonSerializer.Serialize(metadata);
             }
         }
+        else if (s.MediaType == MediaType.KaraXml)
+        {
+            metadataJson = JsonSerializer.Serialize(new { mediaType = "karaxml", durationSeconds = s.DurationSeconds });
+        }
         else if (s.DurationSeconds > 0)
         {
             // Mp3Cdg songs: only include metadata when duration is known
@@ -75,7 +79,7 @@ public static class SongConverters
         CdgFileName: s.CdgFileName,
         VideoFileName: s.VideoFileName,
         VideoExtension: s.VideoExtension,
-        MediaType: s.MediaType == MediaType.Video ? "video" : "mp3cdg",
+        MediaType: s.MediaType.ToString().ToLowerInvariant(),
         Path: s.Path,
         FullPath: s.FullPath,
         SourceType: s.SourceType.ToString(),
@@ -115,7 +119,11 @@ public static class SongConverters
                         if (mediaTypeProp.ValueKind == JsonValueKind.String)
                         {
                             var mediaTypeValue = mediaTypeProp.GetString();
-                            if (string.Equals(mediaTypeValue, "video", StringComparison.OrdinalIgnoreCase))
+                            if (string.Equals(mediaTypeValue, "karaxml", StringComparison.OrdinalIgnoreCase))
+                            {
+                                mediaType = MediaType.KaraXml;
+                            }
+                            else if (string.Equals(mediaTypeValue, "video", StringComparison.OrdinalIgnoreCase))
                             {
                                 mediaType = MediaType.Video;
                             }
@@ -188,11 +196,15 @@ public static class SongConverters
 
     public static Song ConvertDtoToSong(SongDto dto)
     {
-        // Parse MediaType from string (JavaScript sends 'video' or 'mp3cdg')
+        // Parse MediaType from string (JavaScript sends 'video', 'karaxml' or 'mp3cdg')
         var mediaType = MediaType.Mp3Cdg; // Default for backward compatibility
         if (!string.IsNullOrEmpty(dto.MediaType))
         {
-            if (dto.MediaType.Equals("video", StringComparison.OrdinalIgnoreCase))
+            if (dto.MediaType.Equals("karaxml", StringComparison.OrdinalIgnoreCase))
+            {
+                mediaType = MediaType.KaraXml;
+            }
+            else if (dto.MediaType.Equals("video", StringComparison.OrdinalIgnoreCase))
             {
                 mediaType = MediaType.Video;
             }

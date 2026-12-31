@@ -95,6 +95,21 @@ describe('fileAccess.js - Directory Scanning', () => {
   });
 
   describe('pickLibraryDirectory', () => {
+    it('pairs dotted KaraXML stems, ignores orphans and preserves CDG priority', async () => {
+      const names = ['A - Song.v2.mp3', 'A - Song.v2.kara.xml', 'Missing.kara.xml',
+        'Both.mp3', 'Both.cdg', 'Both.kara.xml'];
+      mockDirectoryPicker.mockResolvedValue(new MockFileSystemDirectoryHandle('library',
+        Object.fromEntries(names.map(name => [name, new MockFileSystemFileHandle(name, 'local')]))));
+      const songs = await fileAccessModule.pickLibraryDirectory();
+      expect(songs).toHaveLength(2);
+      expect(songs[0]).toMatchObject({ mediaType: 'karaxml', mp3FileName: names[0] });
+      expect(songs[0].cdgFileName).toBeUndefined();
+      expect(songs[1].cdgFileName).toBe('Both.cdg');
+      const pair = await fileAccessModule.getKaraXmlFiles('', names[0]);
+      expect(pair.map(file => file.name)).toEqual(names.slice(0, 2));
+      await expect(fileAccessModule.getKaraXmlFiles('', 'Gone.mp3')).rejects.toThrow(/^KARAXML_PAIR$/);
+    });
+
     it('should scan directory and find MP3/CDG pairs', async () => {
       const mockDirectory = new MockFileSystemDirectoryHandle('library', {
         'Artist1 - Song1.mp3': new MockFileSystemFileHandle('Artist1 - Song1.mp3', 'fake mp3 data'),
