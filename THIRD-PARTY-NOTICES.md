@@ -26,7 +26,7 @@ This file lists third-party libraries used by Karamel-Web, their licenses, and r
 
 - JSZip
  - JSZip
-  - Version: included locally under `wwwroot/lib/jszip` (jszip v3.10.1, devDependency in `wwwroot/package.json`)
+  - Version: included locally under `wwwroot/lib/jszip` (jszip v3.10.2, devDependency in `wwwroot/package.json`)
   - License: MIT
   - Source: https://github.com/Stuk/jszip
   - Notes: Used client-side to enumerate and extract entries from ZIP archives lazily. The project contains a local copy (`wwwroot/lib/jszip/jszip.min.js`); it is not loaded from CDN at runtime. Include the MIT license text when redistributing the package.
@@ -37,7 +37,7 @@ This file lists third-party libraries used by Karamel-Web, their licenses, and r
   - Source: https://github.com/mrpmorris/Fluxor
 
 - @microsoft/signalr
-  - Version: included locally under `wwwroot/lib/signalr` and listed in `wwwroot/package.json` (signalr / @microsoft/signalr v10.0.0)
+  - Version: included locally under `wwwroot/lib/signalr` and listed in `wwwroot/package.json` (signalr / @microsoft/signalr v10.0.11)
   - License: MIT
   - Source: https://github.com/dotnet/aspnetcore/tree/main/src/SignalR/clients/ts/signalr
   - Notes: Used for client-side SignalR communication with the backend; local copy lives in `wwwroot/lib/signalr`.
@@ -45,30 +45,30 @@ This file lists third-party libraries used by Karamel-Web, their licenses, and r
 ## Additional Dependencies Found in Repository
 
 - Bootstrap
-  - Version: bundled in repo under `wwwroot/lib/bootstrap/` (dist files)
+  - Version: bundled in repo under `wwwroot/lib/bootstrap/` (v5.3.9)
   - License: MIT
   - Source: https://github.com/twbs/bootstrap
   - Notes: CSS and JS are included in the repository; include Bootstrap's LICENSE when redistributing.
 
 - Bootstrap Icons
-  - Version: linked via CDN in `wwwroot/index.html` (bootstrap-icons@1.11.3)
+  - Version: bundled in `wwwroot/lib/bootstrap-icons` (v1.13.2)
   - License: MIT
   - Source: https://github.com/twbs/icons
-  - Notes: Referenced via CDN; if you include icon files in a distribution, include the license text.
+  - Notes: The fonts and CSS are served locally with their MIT license.
 
 - Vitest
-  - Version: devDependency in `wwwroot/package.json` (^4.0.16)
+  - Version: devDependency in `wwwroot/package.json` (^5.1.2)
   - License: MIT
   - Source: https://github.com/vitest-dev/vitest
   - Notes: Development/test tool; include attribution in developer-facing docs.
 
 - @vitest/ui
-  - Version: devDependency in `wwwroot/package.json` (^4.0.16)
+  - Version: devDependency in `wwwroot/package.json` (^5.1.2)
   - License: MIT
   - Source: https://github.com/vitest-dev/ui
 
 - happy-dom
-  - Version: devDependency in `wwwroot/package.json` (^20.0.11)
+  - Version: devDependency in `wwwroot/package.json` (^21.0.4)
   - License: MIT (verify upstream)
   - Source: https://github.com/capricorn86/happy-dom
   - Notes: Test environment for Vitest in Node; development-only dependency.
@@ -94,7 +94,7 @@ This file lists third-party libraries used by Karamel-Web, their licenses, and r
 
 ## License compatibility
 
-Karamel-Web is licensed under the MIT License. The included third-party libraries listed above use permissive licenses (ISC, MIT) except for jsmediatags which is LGPL-3.0. The project does not statically link or embed the jsmediatags library into server-side binaries; it is used client-side via CDN import which reduces some distribution obligations — but you should still comply with LGPL terms if you redistribute a packaged version including the library.
+Karamel-Web is licensed under the MIT License. The included third-party libraries listed above use permissive licenses (ISC, MIT) except for jsmediatags which is LGPL-3.0. The project does not statically link or embed the jsmediatags library into server-side binaries; the browser loads the local copy. Follow the LGPL terms when redistributing it.
 
 ## How to comply
 
@@ -109,7 +109,7 @@ If you have questions about licensing or need a different licensing arrangement,
 ## KaraXML
 
 The browser ESM subset in Karamel.Web/wwwroot/lib/karaxml comes from
-[KaraXML](https://github.com/akrostichon/KaraXML/tree/037306b3488879a701838e891723371ceba08a1d20b90f0367867066884d0ac4)
+[KaraXML](https://github.com/akrostichon/KaraXML/tree/8159ec99aae0d6a84d27d81a7be43fa3ac92220720e5126eb8bc5066238da545)
 under MIT (see LICENSE.txt there). The original KML copyright line is
 retained verbatim. This copy allows offline playback without a script service.
 See the [refresh and verification guide](tools/karaxml/VENDORING.md).
