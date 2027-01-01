@@ -2,14 +2,16 @@
 
 [Download the 20-second Chromium preview](https://raw.githubusercontent.com/akrostichon/Karamel-Web/feature/karaxml-player/tools/karaxml/KaraXML-Preview.mp4).
 Play the MP4 at normal speed. First begins at 0 s, Second at 10 s.
-From 3 to 5.5 s the countdown should drain completely in a row between the two
-solo lines. At 11.5 s it should occupy one row directly above Down by the sea
-in the lower lane. Fail if lyrics jump at handoff or the rail covers text.
-Expect a rail about as wide as Down by the sea. It reaches zero at 5.5 and 12.5 s, then the marker takes over. From 11 to 12 s expect an upper
-marker and a lower countdown simultaneously. Fail if either is missing or
-a marker and countdown appear together in the same lane. Expect a bright click for A and a low click for B when a word starts
-filling. Both clicks sound together at simultaneous starts. A rest in both
-voices must be silent. The marker reaches the text at the first click.
+
+1. From 0 to 1 s expect only the short marker for the solo intro.
+2. From 4 to 7 s expect only the countdown above Back on the beat.
+   It drains to zero at the first click after the rest.
+3. From 11 to 12 s expect an upper marker and a lower countdown.
+   The lower countdown continues alone until B enters at 14 s.
+
+Fail if a voice changes indicator within a gap, if text jumps, or if
+either voice misses its onset. A has a bright click, B a low click.
+Simultaneous starts have both clicks. Shared rests are silent.
 
 Pending human acceptance. Use Windows PowerShell, Git, .NET SDK 10,
 Chrome or Edge, standard motion settings, wired audio and ports 5001 and 5245 available. From
@@ -42,12 +44,11 @@ dotnet run --project Karamel.Web --no-launch-profile --urls http://localhost:524
 3. In Singer View select Test and add First then Second. Return to the main
    tab. First should play after the countdown. Expect One two three four
    from seconds 1 to 3, with one click per word at uneven intervals.
-   From 3 to 7, expect silence. A compact rail drains from second 3.
-   At 5.5 the rail disappears and a cyan marker approaches Back. It vanishes at 7
-   as Back on the beat starts. Each click aligns with a word onset.
+   From 3 to 7, expect silence. Only the compact rail appears from 4 to 7.
+   Back on the beat starts as it empties. Each click aligns with a word onset.
 4. Expect one transition to Second. From 1 to 2 seconds expect a cyan
    marker above and a continuing pink countdown below. A starts at 2.
-   At 2.5 the lower bar gives way to a pink marker. B starts at 4.
+   The lower bar continues without a marker until B starts at 4.
    At 6 We sing as one fills in both lanes, with no new marker, third lane
    or position change. At 8 only A sings Home.
 5. Stop both servers with Ctrl+C. Pass only if all expectations hold.

@@ -11,4 +11,4 @@ export function companionMp3Name(filename) {
     return filename.slice(0, -KARAOKE_SUFFIX.length) + '.mp3';
 }
 export { validate } from "./validate.js";
-export { countInRemaining, createTimeline } from "./timeline.js";
+export { usesCountdown, countInRemaining, createTimeline, } from "./timeline.js";

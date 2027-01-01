@@ -70,21 +70,18 @@ export function createTimeline(song, durationMs) {
     }
     return { stateAt, countInsAt };
 }
-/** The final part of a gap may belong to a separate entry marker. */
-export function countInRemaining({ start, end }, ms, options = {}, approachMs = 0) {
+/** Select the indicator from the entire gap, even after a seek. */
+export function usesCountdown(gap, options = {}) {
     if (options === false)
-        return 0;
+        return false;
     const { minimumMs = 3000, leadMs = 3000 } = options;
-    if (!Number.isFinite(minimumMs) ||
-        minimumMs < 0 ||
-        !Number.isFinite(leadMs) ||
-        leadMs <= 0 ||
-        !Number.isFinite(approachMs) ||
-        approachMs < 0)
+    if (!Number.isFinite(minimumMs) || minimumMs < 0 || !Number.isFinite(leadMs) || leadMs <= 0)
         throw new RangeError('Invalid count-in window');
-    const until = end - approachMs;
-    const from = Math.max(start, until - leadMs);
-    if (end - start < minimumMs || ms < from || ms >= until)
+    return gap.end - gap.start >= minimumMs;
+}
+export function countInRemaining(gap, ms, options = {}) {
+    if (options === false || !usesCountdown(gap, options))
         return 0;
-    return (until - ms) / (until - from);
+    const from = Math.max(gap.start, gap.end - (options.leadMs ?? 3000));
+    return ms >= from && ms < gap.end ? (gap.end - ms) / (gap.end - from) : 0;
 }
