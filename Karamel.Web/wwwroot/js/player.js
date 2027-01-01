@@ -1,4 +1,4 @@
-// Karaoke player - CDG and audio synchronization and video playback
+// Karaoke player - local CDG, video and KaraXML playback
 
 import CDGraphics from '/lib/cdgraphics/cdgraphics.esm.js';
 import * as byteStore from './byteStore.js';
@@ -21,13 +21,23 @@ let videoElement = null;
 // Shared state
 let dotNetRef = null;
 
-let lyricsSession = null;
+let karaXmlSession = null;
 
+/**
+ * Start a local KaraXML pair for PlayerView. The host owns the MP3 and
+ * object URL. KaraXML follows the audio clock and renders into the panel.
+ * Replacing or disposing the song aborts in-flight work and releases both.
+ * @param {string} path Folder relative to the selected library root.
+ * @param {string} name MP3 filename including its extension.
+ * @param {object} callback Blazor instance receiving playback notifications.
+ * @returns {Promise<boolean>} True after playback starts, false if superseded.
+ * @throws {Error} KARAXML_PAIR for missing files, KARAXML_PLAY for other failures.
+ */
 export async function initializeKaraXmlPlayer(path, name, callback) {
     dispose();
     const session = new AbortController();
     const { signal } = session;
-    lyricsSession = session;
+    karaXmlSession = session;
     try {
         const { getKaraXmlFiles } = await import('./fileAccess.js');
         const { readPair, attachLyrics } = await import('../lib/karaxml/player/dist/host.js');
@@ -267,8 +277,8 @@ function renderFrame() {
 }
 
 export function dispose() {
-    lyricsSession?.abort();
-    lyricsSession = null;
+    karaXmlSession?.abort();
+    karaXmlSession = null;
     stopAnimation();
     
     if (audioElement) {

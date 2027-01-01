@@ -60,6 +60,18 @@ public record Song
     }
 
     /// <summary>
+    /// Only known formats with omitted file names need a local library lookup.
+    /// A malformed name is a playback error and should not replace the song.
+    /// </summary>
+    public bool NeedsLocalFiles() => MediaType switch
+    {
+        MediaType.Mp3Cdg => string.IsNullOrEmpty(Mp3FileName) || string.IsNullOrEmpty(CdgFileName),
+        MediaType.Video => string.IsNullOrEmpty(VideoFileName),
+        MediaType.KaraXml => string.IsNullOrEmpty(Mp3FileName),
+        _ => false
+    };
+
+    /// <summary>
     /// Returns the primary file name based on MediaType
     /// </summary>
     /// <exception cref="InvalidOperationException">Thrown when song is invalid</exception>

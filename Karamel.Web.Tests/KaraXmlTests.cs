@@ -6,6 +6,28 @@ namespace Karamel.Web.Tests;
 
 public class KaraXmlTests
 {
+    [Theory]
+    [InlineData(MediaType.Mp3Cdg, null, "song.cdg", null, true)]
+    [InlineData(MediaType.Mp3Cdg, "song.mp3", "", null, true)]
+    [InlineData(MediaType.Mp3Cdg, "song.mp3", "song.cdg", null, false)]
+    [InlineData(MediaType.Video, null, null, "", true)]
+    [InlineData(MediaType.Video, null, null, "song.mp4", false)]
+    [InlineData(MediaType.KaraXml, null, null, null, true)]
+    [InlineData(MediaType.KaraXml, "song.mp3", null, null, false)]
+    [InlineData(MediaType.KaraXml, "song.wav", null, null, false)]
+    [InlineData((MediaType)99, null, null, null, false)]
+    public void OnlyMissingFilesForKnownFormatsNeedEnrichment(
+        MediaType type, string? mp3, string? cdg, string? video, bool expected)
+    {
+        var song = new Song
+        {
+            Artist = "Demo", Title = "First", MediaType = type,
+            Mp3FileName = mp3, CdgFileName = cdg, VideoFileName = video
+        };
+
+        Assert.Equal(expected, song.NeedsLocalFiles());
+    }
+
     [Fact]
     public void LocalPairRoundTripsWithoutUploadingFileInformation()
     {

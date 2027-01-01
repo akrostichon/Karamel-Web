@@ -543,10 +543,8 @@ public class PlaylistStateSynchronizer : IPlaylistStateSynchronizer, IAsyncDispo
             {
                 var currentSong = SongConverters.ConvertJsonToSong(currentSongObj);
                 
-                // Enrich currentSong if needed and we have a library lookup
-                bool needsEnrichment = currentSong != null && !currentSong.IsValid();
-
-                if (_connectionManager.IsMainTab && currentSong != null && libraryLookup != null && needsEnrichment)
+                if (_connectionManager.IsMainTab && currentSong != null &&
+                    libraryLookup != null && currentSong.NeedsLocalFiles())
                 {
                     if (libraryLookup.TryGetValue(currentSong.Id, out var libraryMatch))
                     {

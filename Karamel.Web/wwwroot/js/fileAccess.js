@@ -1,4 +1,4 @@
-// File System Access API wrapper for loading MP3 and CDG files
+// File System Access API wrapper for scanning and loading local karaoke media
 // Store file data in module-level variables to avoid JSON serialization issues
 
 import { createLogger } from './logger.js';
@@ -239,7 +239,7 @@ async function processZipEntry(entry, relativePath, filenamePattern) {
 async function categorizeDirectoryEntries(directoryHandle) {
     const mp3Files = new Map();
     const cdgFiles = new Set();
-    const lyrics = new Set();
+    const karaXmlStems = new Set();
     const videoFiles = new Map();
     const zipFiles = [];
     const subdirectories = [];
@@ -253,7 +253,7 @@ async function categorizeDirectoryEntries(directoryHandle) {
                 const file = await entry.getFile();
                 mp3Files.set(baseName, { handle: entry, file });
             } else if (entry.name.endsWith('.kara.xml')) {
-                lyrics.add(entry.name.slice(0, -9));
+                karaXmlStems.add(entry.name.slice(0, -9));
             } else if (fileName.endsWith('.cdg')) {
                 const baseName = entry.name.slice(0, -4);
                 cdgFiles.add(baseName);
@@ -277,14 +277,14 @@ async function categorizeDirectoryEntries(directoryHandle) {
         }
     }
 
-    return { mp3Files, cdgFiles, lyrics, videoFiles, zipFiles, subdirectories };
+    return { mp3Files, cdgFiles, karaXmlStems, videoFiles, zipFiles, subdirectories };
 }
 
 /**
  * Process CDG or KaraXML pairs and add matching songs to the collection
  * @private
  */
-async function processAudioPairs(mp3Files, cdgFiles, lyrics, relativePath, filenamePattern, songsAcc, progressStep, matchedCountRef) {
+async function processAudioPairs(mp3Files, cdgFiles, karaXmlStems, relativePath, filenamePattern, songsAcc, progressStep, matchedCountRef) {
     const BATCH_SIZE = 20;
     
     // Filter to only matching pairs
@@ -292,7 +292,7 @@ async function processAudioPairs(mp3Files, cdgFiles, lyrics, relativePath, filen
     for (const [baseName, mp3Data] of mp3Files) {
         if (cdgFiles.has(baseName)) {
             matchingPairs.push({ baseName, mp3Data });
-        } else if (baseName && lyrics.has(baseName) && mp3Data.file.name.endsWith('.mp3')) {
+        } else if (baseName && karaXmlStems.has(baseName) && mp3Data.file.name.endsWith('.mp3')) {
             matchingPairs.push({ baseName, mp3Data, karaXml: true });
         }
     }
@@ -385,14 +385,14 @@ export async function pickLibraryDirectory(filenamePattern = '%artist - %title',
         const matchedCountRef = { count: 0 };
 
         async function scanDirectory(directoryHandle, songsAcc, relativePath = '') {
-            const { mp3Files, cdgFiles, lyrics, videoFiles, zipFiles, subdirectories } =
+            const { mp3Files, cdgFiles, karaXmlStems, videoFiles, zipFiles, subdirectories } =
                 await categorizeDirectoryEntries(directoryHandle);
 
             // Process ZIP files first (they're already complete songs)
             await processZipFiles(zipFiles, relativePath, validPattern, songsAcc, matchedCountRef);
 
             // Process CDG or KaraXML pairs
-            await processAudioPairs(mp3Files, cdgFiles, lyrics, relativePath, validPattern, songsAcc, progressStep, matchedCountRef);
+            await processAudioPairs(mp3Files, cdgFiles, karaXmlStems, relativePath, validPattern, songsAcc, progressStep, matchedCountRef);
 
             // Process video files
             await processVideoFiles(videoFiles, relativePath, validPattern, songsAcc, matchedCountRef);
