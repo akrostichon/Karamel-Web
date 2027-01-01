@@ -18,6 +18,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  karaxml:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tools/karaxml/vendor.mjs check
+
   backend:
     runs-on: ubuntu-latest
     steps:
@@ -57,7 +69,7 @@ jobs:
           if-no-files-found: error
 
   deploy-frontend:
-    needs: [backend, frontend]
+    needs: [backend, frontend, karaxml]
     if: (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/hosting-migration')) || (github.event_name == 'workflow_dispatch' && inputs.deploy)
     runs-on: ubuntu-latest
     steps:
