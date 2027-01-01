@@ -109,7 +109,7 @@ If you have questions about licensing or need a different licensing arrangement,
 ## KaraXML
 
 The browser ESM subset in Karamel.Web/wwwroot/lib/karaxml comes from
-[KaraXML](https://github.com/akrostichon/KaraXML/tree/15cc4df46d874f11b7a30750a12eaec3955be252dba1f3cee4d5d9fbe52b7b76)
+[KaraXML](https://github.com/akrostichon/KaraXML/tree/f242dc973a16415f69931c6fed7dde49374fdc5e2ada40200ea38096fa879f7c)
 under MIT (see LICENSE.txt there). The local copy supports offline media
 handling without an external script service. It requires manual updates.
 To refresh, review the upstream changes and license, run npm ci and npm run

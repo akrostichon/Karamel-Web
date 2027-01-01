@@ -1,4 +1,5 @@
-import { createTimeline } from '../../core/dist/index.js';
+import { countInRemaining, createTimeline } from '../../core/dist/index.js';
+const approachMs = 1500;
 function resolveStyle(documentStyle, options) {
     const style = { color: 'inherit', font: 'sans-serif', align: 'center', marker: 'underline' };
     for (const layer of [documentStyle, options.host, options.user]) {
@@ -23,10 +24,7 @@ export function createRenderer(host, song, durationMs, clock, options = {}) {
         throw new RangeError('Renderer supports at most two visible voices');
     const timeline = createTimeline(song, durationMs);
     const initial = clock();
-    const frames = (ms) => ({
-        ...timeline.stateAt(ms),
-        bars: timeline.countInsAt(ms, options.countIn),
-    });
+    const frames = timeline.stateAt;
     const first = frames(initial);
     if (used.length < 2) {
         const lane = createLane(host, song, options, timeline, initial, first);
@@ -91,7 +89,7 @@ function createLane(host, song, options, timeline, initial, first, accent = '#36
     const slots = new Map();
     const rail = document.createElement('div');
     rail.style.cssText =
-        'width:min(13em,64cqw);margin:auto;height:clamp(5px,.25em,14px);background:#8886;border-radius:1em;overflow:hidden';
+        'width:min(7.5em,64cqw);margin:auto;height:clamp(5px,.25em,14px);background:#8886;border-radius:1em;overflow:hidden';
     const bar = document.createElement('div');
     bar.style.cssText = 'height:100%;transform-origin:left;border-radius:inherit';
     const entry = document.createElement('div');
@@ -179,10 +177,6 @@ function createLane(host, song, options, timeline, initial, first, accent = '#36
             active: frame.active.filter((c) => nodes.has(c.path)),
             upcoming: frame.upcoming.filter((c) => nodes.has(c.path)).sort((a, b) => a.start - b.start),
         };
-        const countdown = frame.bars.find((b) => voice === undefined || b.voiceId === voice);
-        rail.hidden = bar.hidden = !countdown;
-        if (countdown)
-            bar.style.transform = 'scaleX(' + (motion.matches ? 1 : countdown.remaining) + ')';
         sample = ms;
         const next = state.active.map((cue) => nodes.get(cue.path));
         // Only visit crossed onsets, including skipped cues and backward seeks.
@@ -212,16 +206,19 @@ function createLane(host, song, options, timeline, initial, first, accent = '#36
         }
         active = next;
         const target = active[0] ?? nodes.get(state.upcoming[0]?.path ?? '');
-        if (countdown && target) {
+        const cue = state.active[0];
+        const gap = frame.gaps.find((g) => voice === undefined || g.voiceId === voice);
+        const anchor = target && anchors.get(target);
+        const remaining = gap && target && !cue ? countInRemaining(gap, ms, options.countIn, anchor ? approachMs : 0) : 0;
+        rail.hidden = bar.hidden = remaining === 0;
+        bar.style.transform = 'scaleX(' + (motion.matches && remaining ? 1 : remaining) + ')';
+        if (remaining && target) {
             const slot = slots.get(target.parentElement);
             if (slot && rail.parentElement !== slot)
                 slot.append(rail);
         }
-        const cue = state.active[0];
-        const gap = frame.gaps.find((g) => voice === undefined || g.voiceId === voice);
-        const anchor = target && anchors.get(target);
         entry.hidden = true;
-        if (!cue && anchor && gap && options.countIn !== false && gap.end - ms <= 1500) {
+        if (!cue && anchor && gap && options.countIn !== false && gap.end - ms <= approachMs) {
             const seconds = motion.matches ? 0 : (gap.end - ms) / 1000;
             const travel = Math.min(seconds * 0.8, Math.max(0, anchor.room - 0.8));
             const distance = anchor.rtl ? 0.1 + travel : -0.75 - travel;
@@ -229,7 +226,6 @@ function createLane(host, song, options, timeline, initial, first, accent = '#36
             const y = `calc(${anchor.y}px - ${anchor.room < 0.8 ? 1.2 : 0.41}em)`;
             entry.style.transform = `translate(${x},${y}) scaleX(${anchor.rtl ? -1 : 1})`;
             entry.hidden = false;
-            rail.hidden = bar.hidden = true;
         }
         const parts = target && positions.get(target);
         const progress = cue ? (ms - cue.start) / (cue.end - cue.start) : 0;

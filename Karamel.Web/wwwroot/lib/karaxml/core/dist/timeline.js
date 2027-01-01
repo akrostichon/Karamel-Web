@@ -61,17 +61,30 @@ export function createTimeline(song, durationMs) {
         return { active: [...active], upcoming: [...upcoming], gaps };
     }
     function countInsAt(ms, options = {}) {
-        if (options === false)
-            return [];
-        const { minimumMs = 3000, leadMs = 3000 } = options;
-        if (!Number.isFinite(minimumMs) || minimumMs < 0 || !Number.isFinite(leadMs) || leadMs <= 0)
-            throw new RangeError('Invalid count-in window');
-        return stateAt(ms).gaps.flatMap(({ voiceId, start, end }) => {
-            const from = Math.max(start, end - leadMs);
-            if (end === durationMs || end - start < minimumMs || ms < from)
+        return stateAt(ms).gaps.flatMap((gap) => {
+            if (gap.end === durationMs)
                 return [];
-            return [{ voiceId, remaining: (end - ms) / (end - from) }];
+            const remaining = countInRemaining(gap, ms, options);
+            return remaining ? [{ voiceId: gap.voiceId, remaining }] : [];
         });
     }
     return { stateAt, countInsAt };
+}
+/** The final part of a gap may belong to a separate entry marker. */
+export function countInRemaining({ start, end }, ms, options = {}, approachMs = 0) {
+    if (options === false)
+        return 0;
+    const { minimumMs = 3000, leadMs = 3000 } = options;
+    if (!Number.isFinite(minimumMs) ||
+        minimumMs < 0 ||
+        !Number.isFinite(leadMs) ||
+        leadMs <= 0 ||
+        !Number.isFinite(approachMs) ||
+        approachMs < 0)
+        throw new RangeError('Invalid count-in window');
+    const until = end - approachMs;
+    const from = Math.max(start, until - leadMs);
+    if (end - start < minimumMs || ms < from || ms >= until)
+        return 0;
+    return (until - ms) / (until - from);
 }
