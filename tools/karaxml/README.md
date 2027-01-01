@@ -8,3 +8,5 @@ with the app.
 - **Second** checks independent duet cues and a shared line.
 - [Testing guide](TESTING.md) covers the preview, local playback, pass criteria
   and how to verify or regenerate the click tracks with `clicks.py`.
+- [Vendor guide](VENDORING.md) explains how to verify and refresh the browser
+  modules and their license from the pinned KaraXML source.

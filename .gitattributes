@@ -1,3 +1,6 @@
 # Prevent Git from converting line endings in minified JavaScript files
 # These files should maintain their original line endings (LF) as distributed by npm
 *.min.js -text
+
+# Preserve the exact bytes emitted by KaraXML, including its MIT notice.
+Karamel.Web/wwwroot/lib/karaxml/** -text
