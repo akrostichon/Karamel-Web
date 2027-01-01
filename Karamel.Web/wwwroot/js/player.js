@@ -1,4 +1,4 @@
-// Karaoke player - CDG and audio synchronization and video playback
+// Karaoke player - local CDG, video and KaraXML playback
 
 import CDGraphics from '/lib/cdgraphics/cdgraphics.esm.js';
 import * as byteStore from './byteStore.js';
@@ -6,7 +6,7 @@ import { createLogger } from './logger.js';
 
 const logger = createLogger('Player');
 
-// Player mode: null | 'cdg' | 'video'
+// Player mode: null | 'cdg' | 'video' | 'karaxml'
 let playerMode = null;
 
 // CDG player state
@@ -20,6 +20,62 @@ let videoElement = null;
 
 // Shared state
 let dotNetRef = null;
+
+let karaXmlSession = null;
+
+/**
+ * Start a local KaraXML pair for PlayerView. The host owns the MP3 and
+ * object URL. KaraXML follows the audio clock and renders into the panel.
+ * Replacing or disposing the song aborts in-flight work and releases both.
+ * @param {string} path Folder relative to the selected library root.
+ * @param {string} name MP3 filename including its extension.
+ * @param {object} callback Blazor instance receiving playback notifications.
+ * @returns {Promise<boolean>} True after playback starts, false if superseded.
+ * @throws {Error} KARAXML_PAIR for missing files, KARAXML_PLAY for other failures.
+ */
+export async function initializeKaraXmlPlayer(path, name, callback) {
+    dispose();
+    const session = new AbortController();
+    const { signal } = session;
+    karaXmlSession = session;
+    try {
+        const { getKaraXmlFiles } = await import('./fileAccess.js');
+        const { readPair, attachLyrics } = await import('../lib/karaxml/player/dist/host.js');
+        if (signal.aborted) return false;
+        const pair = await readPair(await getKaraXmlFiles(path, name));
+        if (signal.aborted) return false;
+
+        const panel = document.getElementById('karaLyrics');
+        const audio = document.getElementById('audioPlayer');
+        if (!panel || !audio) throw new Error();
+        playerMode = 'karaxml';
+        audioElement = audio;
+        dotNetRef = callback;
+        const url = URL.createObjectURL(pair.mp3);
+        signal.addEventListener('abort', () => {
+            panel.hidden = true;
+            URL.revokeObjectURL(url);
+        }, { once: true });
+        await new Promise((resolve, reject) => {
+            signal.addEventListener('abort', reject, { once: true });
+            audio.addEventListener('loadedmetadata', resolve, { once: true, signal });
+            audio.addEventListener('error', reject, { once: true, signal });
+            audio.src = url;
+            audio.load();
+        });
+        if (signal.aborted) return false;
+        panel.hidden = false;
+        const binding = attachLyrics(panel, pair.song, audio, { host: { color: '#ffffff' } });
+        signal.addEventListener('abort', () => binding.dispose(), { once: true });
+        audio.addEventListener('ended', onEnded, { signal });
+        await audio.play();
+        return !signal.aborted;
+    } catch (error) {
+        if (signal.aborted) return false;
+        dispose();
+        throw new Error(error.message === 'KARAXML_PAIR' ? 'KARAXML_PAIR' : 'KARAXML_PLAY');
+    }
+}
 
 export function initializePlayer() {
     return initializePlayerWithCallback(null);
@@ -221,6 +277,8 @@ function renderFrame() {
 }
 
 export function dispose() {
+    karaXmlSession?.abort();
+    karaXmlSession = null;
     stopAnimation();
     
     if (audioElement) {
@@ -230,7 +288,12 @@ export function dispose() {
         audioElement.removeEventListener('ended', onEnded);
         audioElement.removeEventListener('seeked', onSeeked);
         audioElement.pause();
-        audioElement.src = '';
+        if (playerMode === 'karaxml') {
+            audioElement.removeAttribute('src');
+            audioElement.load();
+        } else {
+            audioElement.src = '';
+        }
     }
 
     if (videoElement) {
@@ -252,7 +315,7 @@ export function dispose() {
 export function pausePlayback() {
     if (playerMode === 'video' && videoElement) {
         videoElement.pause();
-    } else if (playerMode === 'cdg' && audioElement) {
+    } else if (audioElement) {
         audioElement.pause();
     }
 }
@@ -260,7 +323,7 @@ export function pausePlayback() {
 export function resumePlayback() {
     if (playerMode === 'video' && videoElement) {
         videoElement.play().catch(err => logger.error('Video resume failed', { error: err.message }));
-    } else if (playerMode === 'cdg' && audioElement) {
+    } else if (audioElement) {
         audioElement.play().catch(err => logger.error('Resume failed', { error: err.message }));
     }
 }
@@ -269,7 +332,7 @@ export function stopPlayback() {
     if (playerMode === 'video' && videoElement) {
         videoElement.pause();
         videoElement.currentTime = 0;
-    } else if (playerMode === 'cdg' && audioElement) {
+    } else if (audioElement) {
         audioElement.pause();
         audioElement.currentTime = 0;
         stopAnimation();
@@ -280,14 +343,14 @@ export function restartPlayback() {
     if (playerMode === 'video' && videoElement) {
         videoElement.currentTime = 0;
         videoElement.play().catch(err => logger.error('Video restart failed', { error: err.message }));
-    } else if (playerMode === 'cdg' && audioElement) {
+    } else if (audioElement) {
         audioElement.currentTime = 0;
         audioElement.play().catch(err => logger.error('Restart failed', { error: err.message }));
     }
 }
 
 export function getPlaybackPosition() {
-    if (playerMode === 'cdg' && audioElement) {
+    if (audioElement) {
         return audioElement.currentTime;
     }
     if (playerMode === 'video' && videoElement) {

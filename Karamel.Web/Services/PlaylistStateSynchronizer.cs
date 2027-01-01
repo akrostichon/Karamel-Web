@@ -216,7 +216,7 @@ public class PlaylistStateSynchronizer : IPlaylistStateSynchronizer, IAsyncDispo
                         CdgFileName: result.Value.currentSong.CdgFileName,
                         VideoFileName: result.Value.currentSong.VideoFileName,
                         VideoExtension: result.Value.currentSong.VideoExtension,
-                        MediaType: result.Value.currentSong.MediaType == MediaType.Video ? "video" : "mp3cdg",
+                        MediaType: result.Value.currentSong.MediaType.ToString().ToLowerInvariant(),
                         Path: result.Value.currentSong.Path,
                         FullPath: result.Value.currentSong.FullPath,
                         SourceType: result.Value.currentSong.SourceType == SongSourceType.Zip ? "zip" : "directory",
@@ -543,21 +543,8 @@ public class PlaylistStateSynchronizer : IPlaylistStateSynchronizer, IAsyncDispo
             {
                 var currentSong = SongConverters.ConvertJsonToSong(currentSongObj);
                 
-                // Enrich currentSong if needed and we have a library lookup
-                bool needsEnrichment = false;
-                if (currentSong != null)
-                {
-                    if (currentSong.MediaType == MediaType.Mp3Cdg)
-                    {
-                        needsEnrichment = string.IsNullOrEmpty(currentSong.Mp3FileName) || string.IsNullOrEmpty(currentSong.CdgFileName);
-                    }
-                    else if (currentSong.MediaType == MediaType.Video)
-                    {
-                        needsEnrichment = string.IsNullOrEmpty(currentSong.VideoFileName);
-                    }
-                }
-                
-                if (_connectionManager.IsMainTab && currentSong != null && libraryLookup != null && needsEnrichment)
+                if (_connectionManager.IsMainTab && currentSong != null &&
+                    libraryLookup != null && currentSong.NeedsLocalFiles())
                 {
                     if (libraryLookup.TryGetValue(currentSong.Id, out var libraryMatch))
                     {

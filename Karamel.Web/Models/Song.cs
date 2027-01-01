@@ -3,7 +3,8 @@ namespace Karamel.Web.Models;
 public enum MediaType
 {
     Mp3Cdg = 0,
-    Video = 1
+    Video = 1,
+    KaraXml = 2
 }
 
 public enum SongSourceType
@@ -52,10 +53,23 @@ public record Song
         return MediaType switch
         {
             MediaType.Mp3Cdg => !string.IsNullOrEmpty(Mp3FileName) && !string.IsNullOrEmpty(CdgFileName),
+            MediaType.KaraXml => Mp3FileName is { Length: > 4 } && Mp3FileName.EndsWith(".mp3", StringComparison.Ordinal),
             MediaType.Video => !string.IsNullOrEmpty(VideoFileName),
             _ => false
         };
     }
+
+    /// <summary>
+    /// Only known formats with omitted file names need a local library lookup.
+    /// A malformed name is a playback error and should not replace the song.
+    /// </summary>
+    public bool NeedsLocalFiles() => MediaType switch
+    {
+        MediaType.Mp3Cdg => string.IsNullOrEmpty(Mp3FileName) || string.IsNullOrEmpty(CdgFileName),
+        MediaType.Video => string.IsNullOrEmpty(VideoFileName),
+        MediaType.KaraXml => string.IsNullOrEmpty(Mp3FileName),
+        _ => false
+    };
 
     /// <summary>
     /// Returns the primary file name based on MediaType
@@ -70,7 +84,7 @@ public record Song
 
         return MediaType switch
         {
-            MediaType.Mp3Cdg => Mp3FileName!,
+            MediaType.Mp3Cdg or MediaType.KaraXml => Mp3FileName!,
             MediaType.Video => VideoFileName!,
             _ => throw new InvalidOperationException("Unknown media type")
         };

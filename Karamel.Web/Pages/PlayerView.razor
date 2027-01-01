@@ -74,6 +74,8 @@
         <!-- Full-screen canvas for CDG display -->
         <canvas id="cdgCanvas" width="300" height="216" class="cdg-canvas"></canvas>
         
+        <div id="karaLyrics" class="kara-lyrics" hidden></div>
+
         <!-- Video player for MP4 playback -->
         <video id="videoPlayer" class="video-player"></video>
         
@@ -348,8 +350,18 @@
 
         try
         {
-            // Branch based on media type
-            if (song!.MediaType == MediaType.Video)
+            await playerModule!.InvokeVoidAsync("dispose");
+            if (song!.MediaType == MediaType.KaraXml)
+            {
+                await PrepareByteStoreForNewSong();
+                var started = await playerModule!.InvokeAsync<bool>("initializeKaraXmlPlayer",
+                    song.Path ?? string.Empty, song.Mp3FileName, dotNetRef);
+                if (started)
+                {
+                    StartPlayback();
+                }
+            }
+            else if (song.MediaType == MediaType.Video)
             {
                 await LoadAndPlayVideoSong(song);
             }
@@ -744,31 +756,41 @@
         };
     }
 
-    private string MapExceptionToUserMessage(Exception ex, bool initializing)
+    private static string MapExceptionToUserMessage(Exception ex, bool initializing)
     {
-        var msg = ex is JSException jsEx ? (jsEx.Message ?? "") : (ex.Message ?? "");
-
-        if (initializing)
+        if (!initializing)
         {
-            if (msg.Contains("File System Access API not available"))
-            {
-                return "Browser does not support required File System Access API. Please use Chrome or Edge.";
-            }
-            return $"Failed to initialize player: {msg}";
+            return GetLoadingErrorMessage(ex.Message);
         }
 
-        // loading errors
-        if (msg.Contains("missing_cdg"))
+        if (ex.Message.Contains("File System Access API not available", StringComparison.Ordinal))
+        {
+            return "Browser does not support required File System Access API. Please use Chrome or Edge.";
+        }
+
+        return $"Failed to initialize player: {ex.Message}";
+    }
+
+    private static string GetLoadingErrorMessage(string message)
+    {
+        if (message.Contains("KARAXML_PAIR", StringComparison.Ordinal))
+        {
+            return "Missing MP3 or matching .kara.xml file. Rescan the library.";
+        }
+
+        if (message.Contains("KARAXML_PLAY", StringComparison.Ordinal))
+        {
+            return "Cannot play this KaraXML pair. Check the lyrics, MP3 and playback permissions.";
+        }
+
+        if (message.Contains("missing_cdg", StringComparison.Ordinal) ||
+            message.Contains("corrupt_cdg", StringComparison.Ordinal) ||
+            message.Contains("Unable to cast object", StringComparison.Ordinal))
         {
             return "Missing or corrupt CDG file. Please ensure the .cdg file exists and is valid.";
         }
 
-        if (msg.Contains("corrupt_cdg") || msg.Contains("Unable to cast object"))
-        {
-            return "Missing or corrupt CDG file. Please ensure the .cdg file exists and is valid.";
-        }
-
-        return $"Error loading song: {msg}";
+        return $"Error loading song: {message}";
     }
 
     private void ToggleAdminMenu()

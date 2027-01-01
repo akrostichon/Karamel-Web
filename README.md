@@ -29,7 +29,7 @@ Hosted on a free tier — the first start after a pause can take up to a minute.
 
 | Category | What you get |
 |---|---|
-| **Playback** | CDG+MP3 and Video playback, automatic song advancement with configurable countdown |
+| **Playback** | CDG+MP3, KaraXML+MP3 and video playback, automatic song advancement with configurable countdown |
 | **Share** | QR code for instant singer onboarding |
 | **Singers** | Library search, artist A–Z browse, view playlist |
 | **Home Setup** | Simplified UI for Sing at Home |
@@ -41,6 +41,7 @@ Hosted on a free tier — the first start after a pause can take up to a minute.
 | Format | Description |
 |---|---|
 | **CDG + MP3** (bare) | Matching `.cdg` and `.mp3` files in the same folder |
+| **KaraXML + MP3** | Matching `.kara.xml` and `.mp3` in the same folder. See the [pilot](tools/karaxml/README.md). |
 | **CDG + MP3** (zipped) | One `.cdg` + `.mp3` pair per `.zip` file |
 | **Video** (`.mp4`) | Standard MPEG-4 video file — artist/title parsed from ID3 tags or filename |
 | **Video** (`.m4v`) | iTunes-compatible MPEG-4 video file — same scanning rules as `.mp4` |

@@ -24,6 +24,13 @@
     object-fit: contain;
 }
 
+.kara-lyrics {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    color: #fff;
+}
+
 .video-player {
     position: absolute;
     top: 0;
